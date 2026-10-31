@@ -27,15 +27,6 @@ Aplicativo desktop em Python para processamento digital de imagens (disciplina I
 - O canal H do HSV em 8 bits vai de 0 a 179: reescalar para 0–255 ao exibir.
 - `cv2.imread` falha com acentos no caminho no Windows: usar `cv2.imdecode(np.fromfile(caminho, np.uint8), cv2.IMREAD_UNCHANGED)`.
 
-## Como executar
-
-```bash
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python -m pdi
-```
-
 Testes:
 
 ```bash
