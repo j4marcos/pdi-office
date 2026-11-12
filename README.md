@@ -2,7 +2,7 @@
 
 ## Como rodar o programa
 
-Apenas abrir o terminal e rodar `.\run.bat` (Apenas computadores com S.O. Windows)
+Apenas abrir o terminal e rodar `.\run.bat` (Windows) ou `./run.sh` (Linux/macOS).
 
 ## Sobre o projeto
 
@@ -32,8 +32,6 @@ Testes:
 ```bash
 pytest
 ```
-
-> Os scripts `run.sh` / `run.bat` (criam o venv, instalam as dependências e abrem o app com um comando) serão adicionados na fase final.
 
 ## Estrutura de pastas
 
