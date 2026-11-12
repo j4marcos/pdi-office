@@ -1,9 +1,19 @@
 import numpy as np
 import pytest
 
-from pdi.ops.spatial import gaussian_blur, max_filter, median_filter, min_filter
+from pdi.core import registry
+from pdi.ops.spatial import (
+    _laplacian_kernel,
+    gaussian_blur,
+    laplacian,
+    max_filter,
+    median_filter,
+    min_filter,
+    sharpen,
+    sobel,
+)
 
-FILTROS = [gaussian_blur, median_filter, min_filter, max_filter]
+FILTROS = [gaussian_blur, median_filter, min_filter, max_filter, sharpen, laplacian]
 RNG = np.random.default_rng(0)
 
 
@@ -49,7 +59,69 @@ def test_entrada_nao_mutada(f):
     assert np.array_equal(img, antes)
 
 
-@pytest.mark.parametrize("f", FILTROS)
+@pytest.mark.parametrize("f", FILTROS[:5])  # Laplaciano só aceita ksize 3 ou 5
 def test_ksize_maior_que_imagem(f):
     out = f(_ruido((8, 8)), ksize=31).images[0][1]
     assert out.shape == (8, 8)
+
+
+def test_sharpen_k0_identidade():
+    img = _ruido()
+    assert np.array_equal(sharpen(img, k=0).images[0][1], img)
+
+
+def test_sharpen_aumenta_contraste_borda():
+    img = np.tile(np.linspace(100, 150, 16).astype(np.uint8), (8, 1))
+    out = sharpen(img, k=1.0, sigma=1.0, ksize=5).images[0][1]
+    assert int(out.max()) - int(out.min()) > int(img.max()) - int(img.min())
+
+
+def test_laplacian_constante_e_zero():
+    img = np.full((16, 16), 50, np.uint8)
+    realcada, ajustado = [im for _, im in laplacian(img).images]
+    assert np.array_equal(realcada, img)
+    assert not ajustado.any()
+
+
+def test_laplacian_kernels():
+    assert np.array_equal(_laplacian_kernel(3, "4"), [[0, 1, 0], [1, -4, 1], [0, 1, 0]])
+    assert np.array_equal(_laplacian_kernel(3, "8"), [[1, 1, 1], [1, -8, 1], [1, 1, 1]])
+    for n in (3, 5):
+        for viz in ("4", "8"):
+            assert _laplacian_kernel(n, viz).sum() == 0
+
+
+def test_laplacian_rgb_shapes():
+    out = laplacian(_ruido((16, 16, 3)), ksize=5, neighborhood="4")
+    assert all(im.shape == (16, 16, 3) and im.dtype == np.uint8 for _, im in out.images)
+
+
+def test_sobel_constante_zero():
+    mag = sobel(np.full((16, 16), 90, np.uint8)).images[0][1]
+    assert not mag.any()
+
+
+def test_sobel_borda_vertical():
+    img = np.zeros((16, 16), np.uint8)
+    img[:, 8:] = 255
+    mag, gx, gy = [im for _, im in sobel(img).images]
+    assert gx.max() == 255 and not gy.any()
+    assert mag[:, 7:9].min() > 0 and not mag[:, :6].any()
+
+
+def test_sobel_so_cinza():
+    import pdi.ops.spatial  # noqa: F401  (garante o register)
+
+    assert registry.get("sobel").supports == {"gray"}
+
+
+def test_sobel_entrada_nao_mutada():
+    img = _ruido()
+    antes = img.copy()
+    sobel(img)
+    assert np.array_equal(img, antes)
+
+
+def test_laplacian_ksize_maior_que_imagem():
+    out = laplacian(_ruido((4, 4)), ksize=5).images[0][1]
+    assert out.shape == (4, 4)
