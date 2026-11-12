@@ -107,3 +107,9 @@ def test_ruido_nao_muta_entrada(f):
 def test_ruido_rgb_shape_dtype(f):
     out = _img(f(np.full((16, 16, 3), 128, np.uint8), seed=0))
     assert out.shape == (16, 16, 3) and out.dtype == np.uint8
+
+
+@pytest.mark.parametrize("smax", [1, 2, 4])
+def test_adaptativa_smax_invalido(smax):
+    with pytest.raises(ValueError):
+        adaptive_median(np.zeros((5, 5), np.uint8), smax=smax)

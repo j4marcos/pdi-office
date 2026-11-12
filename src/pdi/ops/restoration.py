@@ -56,7 +56,12 @@ def adaptive_median(img: np.ndarray, smax: int = 7) -> Result:
 
     Returns:
         Result com a imagem restaurada.
+
+    Raises:
+        ValueError: Se ``smax`` for menor que 3 ou par.
     """
+    if smax < 3 or smax % 2 == 0:
+        raise ValueError(f"smax deve ser ímpar e >= 3 (recebido {smax})")
     return Result(images=[("Resultado", _adaptive(img, smax))])
 
 
