@@ -156,7 +156,7 @@ A coluna Cinza/RGB corresponde ao campo `supports` e define o que a interface de
 | 15 | Máximo | C | janela | sim | sim | resultado |
 | 16 | Máscara de aguçamento | C | ganho k, σ, janela | sim | sim | resultado + máscara |
 | 17 | Realce por Laplaciano | C | janela (3 ou 5), vizinhança 4 ou 8 | sim | sim | realçada + Laplaciano ajustado |
-| 18 | Gradiente de Sobel | C | janela (3) | sim | não | magnitude (+ Gx, Gy) |
+| 18 | Gradiente de Sobel | C | janela (3, 5 ou 7) | sim | não | magnitude (+ Gx, Gy) |
 | 19 | Mediana adaptativa | C | S_max | sim | sim | resultado |
 | 20 | Ruído gaussiano | C | média, desvio | sim | sim | resultado |
 | 21 | Ruído sal | C | probabilidade | sim | sim | resultado |

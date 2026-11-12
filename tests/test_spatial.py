@@ -140,3 +140,25 @@ def test_median_borda_reflect():
 def test_sobel_rejeita_rgb():
     with pytest.raises(ValueError):
         sobel(_ruido((8, 8, 3)))
+
+
+@pytest.mark.parametrize("ksize", [3, 5, 7])
+def test_sobel_ksize_borda_vertical(ksize):
+    img = np.zeros((16, 16), np.uint8)
+    img[:, 8:] = 255
+    mag, gx, gy = [im for _, im in sobel(img, ksize=ksize).images]
+    assert gx.max() == 255 and not gy.any()
+
+
+def test_sobel_ksize_muda_resultado():
+    img = _ruido((32, 32))
+    m3 = sobel(img, ksize=3).images[0][1]
+    m7 = sobel(img, ksize=7).images[0][1]
+    assert not np.array_equal(m3, m7)
+
+
+def test_sobel_param_ksize_3_a_7():
+    from pdi.core import registry
+
+    p = {p.name: p for p in registry.get("sobel").params}["ksize"]
+    assert (p.default, p.min, p.max, p.odd_only) == (3, 3, 7, True)

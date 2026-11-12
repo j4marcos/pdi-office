@@ -152,11 +152,12 @@ def laplacian(img: np.ndarray, ksize: int = 3, neighborhood: str = "8") -> Resul
     ])
 
 
-def sobel(img: np.ndarray) -> Result:
-    """Gradiente de Sobel 3x3.
+def sobel(img: np.ndarray, ksize: int = 3) -> Result:
+    """Gradiente de Sobel.
 
     Args:
         img: Imagem uint8 cinza (H, W).
+        ksize: Tamanho da janela (3, 5 ou 7).
 
     Returns:
         Result com "Magnitude", "Gx" e "Gy" (Gx e Gy em módulo, cada um normalizado).
@@ -166,8 +167,8 @@ def sobel(img: np.ndarray) -> Result:
     """
     if img.ndim != 2:
         raise ValueError("Sobel só se aplica a imagens cinza")
-    gx = cv2.Sobel(img, cv2.CV_64F, 1, 0, ksize=3, borderType=cv2.BORDER_REFLECT)
-    gy = cv2.Sobel(img, cv2.CV_64F, 0, 1, ksize=3, borderType=cv2.BORDER_REFLECT)
+    gx = cv2.Sobel(img, cv2.CV_64F, 1, 0, ksize=ksize, borderType=cv2.BORDER_REFLECT)
+    gy = cv2.Sobel(img, cv2.CV_64F, 0, 1, ksize=ksize, borderType=cv2.BORDER_REFLECT)
     return Result(images=[
         ("Magnitude", to_uint8(np.hypot(gx, gy), normalize=True)),
         ("Gx", to_uint8(np.abs(gx), normalize=True)),
@@ -210,4 +211,5 @@ register(Operation(
     run=laplacian))
 register(Operation(
     id="sobel", name="Gradiente de Sobel", category=CATEGORIA, supports={"gray"},
-    params=[], run=sobel))
+    params=[Param("ksize", "Tamanho da janela", "int", 3, 3, 7, 2, odd_only=True)],
+    run=sobel))
