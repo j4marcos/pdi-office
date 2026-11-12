@@ -36,23 +36,70 @@ def _max(img: np.ndarray, ksize: int) -> np.ndarray:
 
 
 def gaussian_blur(img: np.ndarray, ksize: int = 5, sigma: float = 1.0) -> Result:
+    """Média gaussiana.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ksize: Tamanho (ímpar) da janela.
+        sigma: Desvio padrão da gaussiana.
+
+    Returns:
+        Result com a imagem suavizada.
+    """
     return Result(images=[("Resultado", _gaussian(img, ksize, sigma))])
 
 
 def median_filter(img: np.ndarray, ksize: int = 3) -> Result:
+    """Filtro de mediana.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ksize: Tamanho (ímpar) da janela.
+
+    Returns:
+        Result com a imagem filtrada.
+    """
     return Result(images=[("Resultado", _median(img, ksize))])
 
 
 def min_filter(img: np.ndarray, ksize: int = 3) -> Result:
+    """Filtro de mínimo (erosão com janela retangular).
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ksize: Tamanho (ímpar) da janela.
+
+    Returns:
+        Result com a imagem filtrada.
+    """
     return Result(images=[("Resultado", _min(img, ksize))])
 
 
 def max_filter(img: np.ndarray, ksize: int = 3) -> Result:
+    """Filtro de máximo (dilatação com janela retangular).
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ksize: Tamanho (ímpar) da janela.
+
+    Returns:
+        Result com a imagem filtrada.
+    """
     return Result(images=[("Resultado", _max(img, ksize))])
 
 
 def sharpen(img: np.ndarray, k: float = 1.0, sigma: float = 1.0, ksize: int = 5) -> Result:
-    """Máscara de aguçamento: img + k * (img - suavizada)."""
+    """Máscara de aguçamento: ``img + k * (img - suavizada)``.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        k: Ganho do aguçamento (0 devolve a imagem original).
+        sigma: Desvio padrão da gaussiana que gera a versão suavizada.
+        ksize: Tamanho (ímpar) da janela gaussiana.
+
+    Returns:
+        Result com "Aguçada" e "Máscara" (img - suavizada, normalizada).
+    """
     mascara = img.astype(np.float64) - _gaussian(img, ksize, sigma)
     return Result(images=[
         ("Aguçada", to_uint8(img + k * mascara)),
@@ -61,7 +108,15 @@ def sharpen(img: np.ndarray, k: float = 1.0, sigma: float = 1.0, ksize: int = 5)
 
 
 def _laplacian_kernel(ksize: int, neighborhood: str) -> np.ndarray:
-    """4-vizinhança = cruz de braço ksize//2; 8 = janela cheia. Soma sempre 0."""
+    """Monta o kernel do Laplaciano (centro negativo, soma sempre 0).
+
+    Args:
+        ksize: Tamanho do kernel (3 ou 5).
+        neighborhood: ``"4"`` (cruz de braço ``ksize // 2``) ou ``"8"`` (janela cheia).
+
+    Returns:
+        Kernel float64 de shape (ksize, ksize).
+    """
     if neighborhood == "8":
         kernel = np.ones((ksize, ksize))
     else:
@@ -79,7 +134,16 @@ def _filter2d(img: np.ndarray, kernel: np.ndarray) -> np.ndarray:
 
 
 def laplacian(img: np.ndarray, ksize: int = 3, neighborhood: str = "8") -> Result:
-    """Realce por Laplaciano (centro negativo): realçada = img - Laplaciano."""
+    """Realce por Laplaciano: ``realçada = img - Laplaciano``.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ksize: Tamanho do kernel (3 ou 5).
+        neighborhood: ``"4"`` ou ``"8"`` vizinhos.
+
+    Returns:
+        Result com "Realçada" e "Laplaciano ajustado" (normalizado para 0-255).
+    """
     lap = _filter2d(img, _laplacian_kernel(ksize, neighborhood))
     return Result(images=[
         ("Realçada", to_uint8(img - lap)),
@@ -88,7 +152,14 @@ def laplacian(img: np.ndarray, ksize: int = 3, neighborhood: str = "8") -> Resul
 
 
 def sobel(img: np.ndarray) -> Result:
-    """Gradiente de Sobel 3x3 (só cinza); Gx e Gy exibidos em módulo."""
+    """Gradiente de Sobel 3x3.
+
+    Args:
+        img: Imagem uint8 cinza (H, W).
+
+    Returns:
+        Result com "Magnitude", "Gx" e "Gy" (Gx e Gy em módulo, cada um normalizado).
+    """
     gx = cv2.Sobel(img, cv2.CV_64F, 1, 0, ksize=3, borderType=cv2.BORDER_REFLECT)
     gy = cv2.Sobel(img, cv2.CV_64F, 0, 1, ksize=3, borderType=cv2.BORDER_REFLECT)
     return Result(images=[

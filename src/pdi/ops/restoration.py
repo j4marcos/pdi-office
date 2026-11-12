@@ -44,6 +44,19 @@ def _adaptive(img: np.ndarray, smax: int) -> np.ndarray:
 
 
 def adaptive_median(img: np.ndarray, smax: int = 7) -> Result:
+    """Filtro adaptativo de mediana (estágios A e B de Gonzalez & Woods).
+
+    A janela cresce de 3 até ``smax`` enquanto a mediana for um impulso
+    (igual ao mínimo ou ao máximo local); o pixel só é trocado se ele próprio
+    for um impulso.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        smax: Tamanho máximo (ímpar) da janela.
+
+    Returns:
+        Result com a imagem restaurada.
+    """
     return Result(images=[("Resultado", _adaptive(img, smax))])
 
 

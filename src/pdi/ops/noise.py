@@ -28,18 +28,63 @@ def _impulso(img: np.ndarray, ps: float, pp: float, rng: np.random.Generator) ->
 
 
 def gaussian_noise(img: np.ndarray, mean: float = 0.0, std: float = 20.0, seed: int | None = None) -> Result:
+    """Soma ruído gaussiano.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        mean: Média do ruído.
+        std: Desvio padrão do ruído.
+        seed: Semente do gerador, opcional.
+
+    Returns:
+        Result com a imagem ruidosa (valores limitados a 0-255).
+    """
     return Result(images=[("Resultado", _gauss(img, mean, std, np.random.default_rng(seed)))])
 
 
 def salt_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> Result:
+    """Ruído sal: pixels em 255 com probabilidade ``p``.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        p: Probabilidade de cada pixel virar 255.
+        seed: Semente do gerador, opcional.
+
+    Returns:
+        Result com a imagem ruidosa.
+    """
     return Result(images=[("Resultado", _impulso(img, p, 0.0, np.random.default_rng(seed)))])
 
 
 def pepper_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> Result:
+    """Ruído pimenta: pixels em 0 com probabilidade ``p``.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        p: Probabilidade de cada pixel virar 0.
+        seed: Semente do gerador, opcional.
+
+    Returns:
+        Result com a imagem ruidosa.
+    """
     return Result(images=[("Resultado", _impulso(img, 0.0, p, np.random.default_rng(seed)))])
 
 
 def salt_pepper_noise(img: np.ndarray, ps: float = 0.05, pp: float = 0.05, seed: int | None = None) -> Result:
+    """Ruído sal e pimenta.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        ps: Probabilidade de sal (pixel 255).
+        pp: Probabilidade de pimenta (pixel 0).
+        seed: Semente do gerador, opcional.
+
+    Returns:
+        Result com a imagem ruidosa.
+
+    Raises:
+        ValueError: Se ps + pp > 1.
+    """
     if ps + pp > 1:
         raise ValueError(f"Ps + Pp deve ser <= 1 (recebido {ps + pp:.2f})")
     return Result(images=[("Resultado", _impulso(img, ps, pp, np.random.default_rng(seed)))])
