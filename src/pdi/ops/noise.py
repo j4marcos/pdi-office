@@ -86,7 +86,7 @@ def salt_pepper_noise(img: np.ndarray, ps: float = 0.05, pp: float = 0.05, seed:
         ValueError: Se ps + pp > 1.
     """
     if ps + pp > 1:
-        raise ValueError(f"Ps + Pp deve ser <= 1 (recebido {ps + pp:.2f})")
+        raise ValueError(f"Ps + Pp deve ser <= 1 (recebido {ps + pp:g})")
     return Result(images=[("Resultado", _impulso(img, ps, pp, np.random.default_rng(seed)))])
 
 

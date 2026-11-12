@@ -19,8 +19,9 @@ def _gaussian(img: np.ndarray, ksize: int, sigma: float) -> np.ndarray:
 
 @per_channel
 def _median(img: np.ndarray, ksize: int) -> np.ndarray:
-    # medianBlur do OpenCV usa borda replicada (não aceita BORDER_REFLECT).
-    return cv2.medianBlur(img, ksize)
+    # medianBlur só replica a borda; refletimos antes e cortamos depois.
+    p = ksize // 2
+    return cv2.medianBlur(np.pad(img, p, mode="symmetric"), ksize)[p:-p, p:-p]
 
 
 @per_channel
@@ -159,7 +160,12 @@ def sobel(img: np.ndarray) -> Result:
 
     Returns:
         Result com "Magnitude", "Gx" e "Gy" (Gx e Gy em módulo, cada um normalizado).
+
+    Raises:
+        ValueError: Se a imagem não for cinza (H, W).
     """
+    if img.ndim != 2:
+        raise ValueError("Sobel só se aplica a imagens cinza")
     gx = cv2.Sobel(img, cv2.CV_64F, 1, 0, ksize=3, borderType=cv2.BORDER_REFLECT)
     gy = cv2.Sobel(img, cv2.CV_64F, 0, 1, ksize=3, borderType=cv2.BORDER_REFLECT)
     return Result(images=[

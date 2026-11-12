@@ -125,3 +125,18 @@ def test_sobel_entrada_nao_mutada():
 def test_laplacian_ksize_maior_que_imagem():
     out = laplacian(_ruido((4, 4)), ksize=5).images[0][1]
     assert out.shape == (4, 4)
+
+
+def test_median_borda_reflect():
+    from numpy.lib.stride_tricks import sliding_window_view
+
+    img = _ruido((8, 8))
+    ref = np.median(
+        sliding_window_view(np.pad(img, 2, mode="symmetric"), (5, 5)), axis=(2, 3)
+    ).astype(np.uint8)
+    assert np.array_equal(median_filter(img, ksize=5).images[0][1], ref)
+
+
+def test_sobel_rejeita_rgb():
+    with pytest.raises(ValueError):
+        sobel(_ruido((8, 8, 3)))

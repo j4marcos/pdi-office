@@ -113,3 +113,8 @@ def test_ruido_rgb_shape_dtype(f):
 def test_adaptativa_smax_invalido(smax):
     with pytest.raises(ValueError):
         adaptive_median(np.zeros((5, 5), np.uint8), smax=smax)
+
+
+def test_ps_pp_mensagem_mostra_soma_exata():
+    with pytest.raises(ValueError, match="1.004"):
+        salt_pepper_noise(PLANA, ps=0.504, pp=0.5)
