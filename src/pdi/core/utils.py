@@ -9,8 +9,13 @@ import numpy as np
 def to_uint8(x: np.ndarray, normalize: bool = False) -> np.ndarray:
     """Converte ``x`` para uint8.
 
-    ``normalize=True`` reescala min..max para 0..255 (imagem constante vira zeros);
-    ``normalize=False`` arredonda e limita (clip) a 0..255.
+    Args:
+        x: Array numérico de qualquer shape.
+        normalize: Se True, reescala min..max para 0..255 (imagem constante vira
+            zeros); se False, arredonda e limita (clip) a 0..255.
+
+    Returns:
+        Array uint8 com o mesmo shape de ``x``.
     """
     x = np.asarray(x, dtype=np.float64)
     if normalize:
@@ -24,7 +29,14 @@ def to_uint8(x: np.ndarray, normalize: bool = False) -> np.ndarray:
 def per_channel(f: Callable[..., np.ndarray]) -> Callable[..., np.ndarray]:
     """Decorador: aplica ``f(canal, ...)`` a cada canal de uma imagem RGB.
 
-    Imagens cinza (2D) vão direto a ``f``. ``f`` deve devolver ``ndarray``.
+    Imagens cinza (2D) vão direto a ``f``.
+
+    Args:
+        f: Função ``f(canal, *args, **kwargs)`` que devolve ``ndarray`` (não ``Result``).
+
+    Returns:
+        Função equivalente que aceita imagem cinza (H, W) ou RGB (H, W, 3) e
+        empilha os canais processados.
     """
 
     @wraps(f)
@@ -39,7 +51,17 @@ def per_channel(f: Callable[..., np.ndarray]) -> Callable[..., np.ndarray]:
 
 
 def image_kind(img: np.ndarray) -> Literal["gray", "rgb"]:
-    """Devolve ``"gray"`` para (H, W) e ``"rgb"`` para (H, W, 3)."""
+    """Classifica a imagem como cinza ou RGB.
+
+    Args:
+        img: Imagem (H, W) ou (H, W, 3).
+
+    Returns:
+        ``"gray"`` para (H, W) e ``"rgb"`` para (H, W, 3).
+
+    Raises:
+        ValueError: Se o shape não for nenhum dos dois.
+    """
     if img.ndim == 2:
         return "gray"
     if img.ndim == 3 and img.shape[2] == 3:
