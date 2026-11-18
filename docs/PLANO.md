@@ -22,7 +22,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 
 | Processo | Situação | Observação |
 |---|---|---|
-| Decomposição RGB, HSV | Não iniciado (A) | `ops/color.py` vazio |
+| Decomposição RGB, HSV | Implementado | `ops/color.py`; só imagens RGB; H reescalado de 0–179 para 0–255 |
 | Limiarização, log, potência, equalização, fatiamento | Não iniciado (B) | `ops/intensity.py` não existe; `tests/test_intesity.py` vazio |
 | Gaussiano e Butterworth passa-baixa/alta | Implementado (B) | `ops/frequency.py` com padding por espelhamento; espectros e máscara em `Result.plots`; passa-alta normalizado. 1,2 s em RGB 1024×1024 |
 | Média gaussiana, mediana, mínimo, máximo | Implementado (C) | |
@@ -35,7 +35,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 ### Pontos de atenção
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
-- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 7 (RGB, HSV e os 5 de intensidade); o cronograma os prevê na Fase 1 (semanas 1 e 2).
+- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 5 (os de intensidade); o cronograma os prevê na Fase 1 (semanas 1 e 2).
 - **Tempo de execução** faz parte da nota de experiência de uso: medir cada operação em 1024×1024 (meta ≤ 2 s) está previsto, mas ainda não foi feito.
 
 ## Stack e armadilhas do OpenCV
