@@ -1,3 +1,5 @@
+"""Tipos do contrato de operações: ``Param``, ``Result`` e ``Operation``."""
+
 from dataclasses import dataclass, field
 from typing import Callable, Literal
 
@@ -6,7 +8,8 @@ import numpy as np
 
 @dataclass
 class Param:
-    # Um parâmetro ajustável de uma operação (a interface gera o controle)
+    """Parâmetro ajustável de uma operação; a interface gera o controle a partir dele."""
+
     name: str                       # chave passada à função: "sigma"
     label: str                      # texto na UI: "Desvio padrão σ"
     kind: Literal["int", "float", "bool", "choice"]
