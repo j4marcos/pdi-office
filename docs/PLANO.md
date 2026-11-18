@@ -15,7 +15,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 | Desabilitar operações não aplicáveis ao tipo da imagem | Backend pronto (`registry.available_for`); falta ligar na GUI (A) |
 | Ver original, resultado(s) e informações extras ao mesmo tempo | Prevista (A): `Result.images/plots/info`; `image_view.py` e `plot_view.py` ainda não existem |
 | Salvar resultado em novo `.png` | Prevista (A) |
-| Fácil execução / ambiente | `run.sh` e `run.bat` prontos; falta testar em máquina limpa (Fase 3) |
+| Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows; falta testar em máquina limpa com a interface (#11) |
 | Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; tempo de execução fica com o `worker.py` (A). As demais operações ainda não têm métrica |
 
 ### Requisitos específicos
@@ -40,15 +40,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 
 ## Stack e armadilhas do OpenCV
 
-| Biblioteca | Versão mín. | Uso |
-|---|---|---|
-| Python | 3.11 | Linguagem |
-| PySide6 | 6.6 | Interface gráfica (janela, sliders, abas, `QThread` para não travar a UI) |
-| opencv-python | 4.9 | Leitura/escrita PNG, `cvtColor` (HSV), `equalizeHist`, `GaussianBlur`, `medianBlur`, `erode`/`dilate`, `Laplacian`, `Sobel` |
-| NumPy | 1.26 | Operações pontuais, máscaras de frequência, mediana adaptativa, ruídos |
-| Matplotlib | 3.8 | Histogramas e espectros embutidos na UI |
-| pytest | 8 | Testes dos algoritmos sem abrir a interface |
-| PyInstaller | 6 | (Opcional) executável para a apresentação |
+Versões mínimas em `pyproject.toml` (fonte única); tabela no README. PyInstaller (executável para a apresentação) segue opcional e fora das dependências: ver issue #11.
 
 **Regra de uso:** OpenCV onde já existe a operação pronta (filtros espaciais, Sobel, Laplaciano, HSV, equalização). NumPy onde não existe (filtros Gauss/Butterworth na frequência, mediana adaptativa, ruídos, transformações log e potência).
 

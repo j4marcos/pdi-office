@@ -1,7 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "pdi"
 version = "0.1.0"
+description = "Aplicativo desktop de processamento digital de imagens (UFPB-CI-DSC)"
+readme = "README.md"
 requires-python = ">=3.11"
+# Fonte única das versões mínimas; requirements.txt só aponta para cá.
+dependencies = [
+    "PySide6>=6.6",
+    "opencv-python>=4.9",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -9,3 +25,4 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "-ra"

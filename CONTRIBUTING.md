@@ -1,5 +1,19 @@
 # Contribuindo
 
+## Ambiente de desenvolvimento
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                        # projeto em modo editável + pytest
+pytest
+```
+
+As dependências e suas versões mínimas ficam só em `pyproject.toml` (seção `dependencies` e extra `dev`). Para mudar uma versão ou adicionar uma biblioteca, edite lá; `requirements.txt` não tem versões próprias.
+
+## Integração contínua
+
+Todo pull request roda `pytest` (Python 3.11 a 3.13 no Linux e 3.12 no Windows) e testa o lançador `run.sh`/`run.bat` via GitHub Actions. O PR só deve ser mergeado com o CI verde. Para criar um release, publique uma tag `vX.Y.Z` (ver `.github/workflows/release.yml`); lembre de atualizar `version` em `pyproject.toml` antes.
+
 ## Documentation Conventions
 
 ### Python
