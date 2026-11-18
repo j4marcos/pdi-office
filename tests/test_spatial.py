@@ -59,7 +59,7 @@ def test_entrada_nao_mutada(f):
     assert np.array_equal(img, antes)
 
 
-@pytest.mark.parametrize("f", FILTROS[:5])  # Laplaciano só aceita ksize 3 ou 5
+@pytest.mark.parametrize("f", FILTROS)
 def test_ksize_maior_que_imagem(f):
     out = f(_ruido((8, 8)), ksize=31).images[0][1]
     assert out.shape == (8, 8)
@@ -88,7 +88,7 @@ def test_laplacian_kernels():
     assert np.array_equal(_laplacian_kernel(3, "8"), [[1, 1, 1], [1, -8, 1], [1, 1, 1]])
     for n in (3, 5):
         for viz in ("4", "8"):
-            assert _laplacian_kernel(n, viz).sum() == 0
+            assert np.isclose(_laplacian_kernel(n, viz).sum(), 0)
 
 
 def test_laplacian_rgb_shapes():
@@ -157,8 +157,25 @@ def test_sobel_ksize_muda_resultado():
     assert not np.array_equal(m3, m7)
 
 
-def test_sobel_param_ksize_3_a_7():
-    from pdi.core import registry
+@pytest.mark.parametrize("op_id", ["laplacian", "sobel"])
+def test_janela_ate_31(op_id):
+    op = registry.get(op_id)
+    ks = next(p for p in op.params if p.name == "ksize")
+    assert (ks.min, ks.max, ks.odd_only) == (3, 31, True)
+    img = _ruido((40, 40))
+    for k in (3, 15, 31):
+        out = op.run(img, ksize=k)
+        assert all(im.shape == img.shape and im.dtype == np.uint8 for _, im in out.images)
 
-    p = {p.name: p for p in registry.get("sobel").params}["ksize"]
-    assert (p.default, p.min, p.max, p.odd_only) == (3, 3, 7, True)
+
+def test_laplacian_janela_grande_nao_satura():
+    # kernel normalizado (centro -4/-8): sem isso, ksize=31 deixava ~99% (viz. 8) e ~76% (viz. 4) saturados
+    from pathlib import Path
+
+    import cv2
+
+    caminho = Path(__file__).parent.parent / "samples" / "TESTE_FORMAS.png"
+    img = cv2.imdecode(np.fromfile(str(caminho), np.uint8), cv2.IMREAD_GRAYSCALE)
+    for viz, limite in (("4", 0.25), ("8", 0.5)):
+        realcada = laplacian(img, ksize=31, neighborhood=viz).images[0][1]
+        assert np.mean((realcada == 0) | (realcada == 255)) < limite

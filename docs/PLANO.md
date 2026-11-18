@@ -27,14 +27,14 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 | Gaussiano e Butterworth passa-baixa/alta | Em andamento (B) | `ops/frequency.py` existe só no ramo remoto `origin/intensidade-freq`; ainda fora da `main`; `tests/test_frequecy.py` vazio |
 | Média gaussiana, mediana, mínimo, máximo | Implementado (C) | |
 | Máscara de aguçamento | Implementado (C) | |
-| Realce por Laplaciano | Implementado (C) | Mostra a imagem processada e o Laplaciano ajustado |
-| Gradiente de Sobel | Implementado (C) | Só cinza |
+| Realce por Laplaciano | Implementado (C) | Mostra a imagem processada e o Laplaciano ajustado; janela 3 a 31 |
+| Gradiente de Sobel | Implementado (C) | Só cinza; janela 3 a 31 |
 | Mediana adaptativa | Implementado (C) | |
 | Ruído gaussiano, sal, pimenta, sal e pimenta | Implementado (C) | |
 
 ### Pontos de atenção
 
-- **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF). Mediana, mínimo, máximo, gaussiano e aguçamento aceitam 3 a 31. Laplaciano está limitado a 3 ou 5 e Sobel a 3, 5 ou 7 (limites do OpenCV). Confirmar com o professor se isso atende à nota.
+- **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
 - **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 11 (RGB, HSV e os 9 de intensidade/frequência na `main`); o cronograma os prevê na Fase 1 (semanas 1 e 2).
 - **Tempo de execução** faz parte da nota de experiência de uso: medir cada operação em 1024×1024 (meta ≤ 2 s) está previsto, mas ainda não foi feito.
 
@@ -154,8 +154,8 @@ A coluna Cinza/RGB corresponde ao campo `supports` e define o que a interface de
 | 14 | Mínimo | C | janela | sim | sim | resultado |
 | 15 | Máximo | C | janela | sim | sim | resultado |
 | 16 | Máscara de aguçamento | C | ganho k, σ, janela | sim | sim | resultado + máscara |
-| 17 | Realce por Laplaciano | C | janela (3 ou 5), vizinhança 4 ou 8 | sim | sim | realçada + Laplaciano ajustado |
-| 18 | Gradiente de Sobel | C | janela (3, 5 ou 7) | sim | não | magnitude (+ Gx, Gy) |
+| 17 | Realce por Laplaciano | C | janela (3 a 31), vizinhança 4 ou 8 | sim | sim | realçada + Laplaciano ajustado |
+| 18 | Gradiente de Sobel | C | janela (3 a 31) | sim | não | magnitude (+ Gx, Gy) |
 | 19 | Mediana adaptativa | C | S_max | sim | sim | resultado |
 | 20 | Ruído gaussiano | C | média, desvio | sim | sim | resultado |
 | 21 | Ruído sal | C | probabilidade | sim | sim | resultado |
