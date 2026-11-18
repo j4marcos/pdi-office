@@ -43,5 +43,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Cria o venv, instala e confere o app
+      - name: run.sh (cria o venv, instala e abre o app)
+        if: runner.os != 'Windows'
+        run: ./run.sh
+      - name: run.bat (cria o venv, instala e abre o app)
+        if: runner.os == 'Windows'
+        run: .\run.bat
+        shell: cmd
+      - name: Segunda execução reaproveita o ambiente
         run: python scripts/bootstrap.py
