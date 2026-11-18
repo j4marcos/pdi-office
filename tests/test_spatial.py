@@ -59,7 +59,7 @@ def test_entrada_nao_mutada(f):
     assert np.array_equal(img, antes)
 
 
-@pytest.mark.parametrize("f", FILTROS[:5])  # Laplaciano só aceita ksize 3 ou 5
+@pytest.mark.parametrize("f", FILTROS)
 def test_ksize_maior_que_imagem(f):
     out = f(_ruido((8, 8)), ksize=31).images[0][1]
     assert out.shape == (8, 8)
@@ -157,8 +157,12 @@ def test_sobel_ksize_muda_resultado():
     assert not np.array_equal(m3, m7)
 
 
-def test_sobel_param_ksize_3_a_7():
-    from pdi.core import registry
-
-    p = {p.name: p for p in registry.get("sobel").params}["ksize"]
-    assert (p.default, p.min, p.max, p.odd_only) == (3, 3, 7, True)
+@pytest.mark.parametrize("op_id", ["laplacian", "sobel"])
+def test_janela_ate_31(op_id):
+    op = registry.get(op_id)
+    ks = next(p for p in op.params if p.name == "ksize")
+    assert (ks.min, ks.max, ks.odd_only) == (3, 31, True)
+    img = _ruido((40, 40))
+    for k in (3, 15, 31):
+        out = op.run(img, ksize=k)
+        assert all(im.shape == img.shape and im.dtype == np.uint8 for _, im in out.images)

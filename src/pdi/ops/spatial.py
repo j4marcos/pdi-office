@@ -112,7 +112,7 @@ def _laplacian_kernel(ksize: int, neighborhood: str) -> np.ndarray:
     """Monta o kernel do Laplaciano (centro negativo, soma sempre 0).
 
     Args:
-        ksize: Tamanho do kernel (3 ou 5).
+        ksize: Tamanho (ímpar) do kernel.
         neighborhood: ``"4"`` (cruz de braço ``ksize // 2``) ou ``"8"`` (janela cheia).
 
     Returns:
@@ -139,7 +139,7 @@ def laplacian(img: np.ndarray, ksize: int = 3, neighborhood: str = "8") -> Resul
 
     Args:
         img: Imagem uint8, (H, W) ou (H, W, 3).
-        ksize: Tamanho do kernel (3 ou 5).
+        ksize: Tamanho (ímpar) do kernel, de 3 a 31.
         neighborhood: ``"4"`` ou ``"8"`` vizinhos.
 
     Returns:
@@ -157,7 +157,7 @@ def sobel(img: np.ndarray, ksize: int = 3) -> Result:
 
     Args:
         img: Imagem uint8 cinza (H, W).
-        ksize: Tamanho da janela (3, 5 ou 7).
+        ksize: Tamanho (ímpar) da janela, de 3 a 31.
 
     Returns:
         Result com "Magnitude", "Gx" e "Gy" (Gx e Gy em módulo, cada um normalizado).
@@ -205,11 +205,10 @@ register(Operation(
 register(Operation(
     id="laplacian", name="Realce por Laplaciano", category=CATEGORIA, supports=_AMBOS,
     params=[
-        Param("ksize", "Tamanho da janela", "int", 3, 3, 5, 2, odd_only=True),
+        Param("ksize", "Tamanho da janela", "int", 3, 3, 31, 2, odd_only=True),
         Param("neighborhood", "Vizinhança", "choice", "8", choices=["4", "8"]),
     ],
     run=laplacian))
 register(Operation(
     id="sobel", name="Gradiente de Sobel", category=CATEGORIA, supports={"gray"},
-    params=[Param("ksize", "Tamanho da janela", "int", 3, 3, 7, 2, odd_only=True)],
-    run=sobel))
+    params=[KSIZE], run=sobel))
