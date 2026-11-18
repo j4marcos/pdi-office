@@ -16,7 +16,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 | Ver original, resultado(s) e informações extras ao mesmo tempo | Prevista (A): `Result.images/plots/info`; `image_view.py` e `plot_view.py` ainda não existem |
 | Salvar resultado em novo `.png` | Prevista (A) |
 | Fácil execução / ambiente | `run.sh` e `run.bat` prontos; falta testar em máquina limpa (Fase 3) |
-| Métricas relevantes (objetivo do projeto) | Parcial: `Result.info` existe, mas nenhuma operação preenche (tempo na GUI via `worker.py`, A). Definir quais métricas exibir |
+| Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; tempo de execução fica com o `worker.py` (A). As demais operações ainda não têm métrica |
 
 ### Requisitos específicos
 

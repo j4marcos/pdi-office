@@ -120,7 +120,7 @@ def test_ps_pp_mensagem_mostra_soma_exata():
         salt_pepper_noise(PLANA, ps=0.504, pp=0.5)
 
 
-def test_info_pixels_alterados_sal_e_pimenta():
+def test_info_pixels_alterados_cinza():
     from pdi.ops.noise import pixels_alterados
 
     img = np.full((100, 100), 128, np.uint8)
