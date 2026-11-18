@@ -10,20 +10,21 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 
 | Requisito | Situação |
 |---|---|
-| Interface intuitiva, carregar imagem | Prevista (Pessoa A). `gui/main_window.py` e `core/image_io.py` ainda vazios |
-| Imagens cinza 8 bits e RGB 24 bits em `.png` | Prevista em `image_io.py` (A); o contrato `supports` já distingue `gray`/`rgb` |
+| Interface intuitiva, carregar imagem | Parcial: `core/image_io.py` e `gui/worker.py` prontos; `gui/main_window.py` ainda vazio (A) |
+| Imagens cinza 8 bits e RGB 24 bits em `.png` | Implementado em `image_io.py` (cinza 8 bits e RGB 24 bits; 16 bits, alfa e paleta convertidos com aviso); o contrato `supports` distingue `gray`/`rgb` |
 | Desabilitar operações não aplicáveis ao tipo da imagem | Backend pronto (`registry.available_for`); falta ligar na GUI (A) |
 | Ver original, resultado(s) e informações extras ao mesmo tempo | Prevista (A): `Result.images/plots/info`; `image_view.py` e `plot_view.py` ainda não existem |
-| Salvar resultado em novo `.png` | Prevista (A) |
+| Salvar resultado em novo `.png` | Backend pronto (`save_image`); falta o botão na janela (A) |
 | Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows; falta testar em máquina limpa com a interface (#11) |
-| Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; tempo de execução fica com o `worker.py` (A). As demais operações ainda não têm métrica |
+| Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; o tempo de execução entra em `Result.info` pelo `worker.py`. As demais operações ainda não têm métrica |
 
 ### Requisitos específicos
 
 | Processo | Situação | Observação |
 |---|---|---|
 | Decomposição RGB, HSV | Implementado | `ops/color.py`; só imagens RGB; H reescalado de 0–179 para 0–255 |
-| Limiarização, log, potência, equalização, fatiamento | Não iniciado (B) | `ops/intensity.py` não existe; `tests/test_intesity.py` vazio |
+| Log e potência | Implementado | `ops/intensity.py`; ganho `c` sem normalizar (senão não teria efeito); curva em `plots` |
+| Limiarização, equalização, fatiamento | Não iniciado (B) | a adicionar em `ops/intensity.py` (#5) |
 | Gaussiano e Butterworth passa-baixa/alta | Implementado (B) | `ops/frequency.py` com padding por espelhamento; espectros e máscara em `Result.plots`; passa-alta normalizado. 1,2 s em RGB 1024×1024 |
 | Média gaussiana, mediana, mínimo, máximo | Implementado (C) | |
 | Máscara de aguçamento | Implementado (C) | |
@@ -35,7 +36,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 ### Pontos de atenção
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
-- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 5 (os de intensidade); o cronograma os prevê na Fase 1 (semanas 1 e 2).
+- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 3 (limiarização, equalização e fatiamento); o cronograma os prevê na Fase 1 (semanas 1 e 2).
 - **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Rodar de novo quando a intensidade entrar.
 
 ## Stack e armadilhas do OpenCV
