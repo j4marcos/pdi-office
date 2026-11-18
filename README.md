@@ -46,6 +46,7 @@ projeto-DPI/
 │       ├── gui/   # interface PySide6 (a implementar)
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
+├── scripts/       # utilitários (benchmark)
 ├── tests/         # test suite
 ├── CONTRIBUTING.md
 ├── pyproject.toml
@@ -98,6 +99,14 @@ cv2.imwrite("saida.png", res.images[0][1])
 ```
 
 Execute com `PYTHONPATH=src`. `registry.available_for("gray")` e `registry.available_for("rgb")` listam as operações válidas para cada tipo de imagem. Os parâmetros de cada uma estão em `registry.get(id).params`.
+
+### Benchmark
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/benchmark.py     # todas as operações em 1024×1024
+```
+
+Imprime o tempo de cada operação em cinza e RGB e sai com código 1 se alguma passar de 2 s (meta do projeto).
 
 ### Input format
 
