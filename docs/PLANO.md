@@ -36,7 +36,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
 - **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 5 (os de intensidade); o cronograma os prevê na Fase 1 (semanas 1 e 2).
-- **Tempo de execução** faz parte da nota de experiência de uso: medir cada operação em 1024×1024 (meta ≤ 2 s) está previsto, mas ainda não foi feito.
+- **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Rodar de novo quando a intensidade entrar.
 
 ## Stack e armadilhas do OpenCV
 
@@ -206,7 +206,8 @@ A coluna Cinza/RGB corresponde ao campo `supports` e define o que a interface de
 - Branches: `feat/gui` (A), `feat/intensidade-freq` (B), `feat/espacial-ruido` (C).
 - Mudança em `core/` exige aprovação dos três.
 - PRs pequenos (uma operação ou tela por PR), para a revisão servir de estudo.
-- `pytest` precisa passar antes do merge; cada operação tem ao menos um teste (ex.: Butterworth com D₀ enorme devolve a imagem quase igual; mediana remove sal e pimenta de 5%).
+- O CI (GitHub Actions) roda `pytest` em Linux e Windows a cada PR e deve estar verde antes do merge; ele também testa `run.sh`/`run.bat`. O Dependabot abre PRs mensais de atualização de actions e dependências, que seguem o mesmo fluxo; cada operação tem ao menos um teste (ex.: Butterworth com D₀ enorme devolve a imagem quase igual; mediana remove sal e pimenta de 5%).
+- Os nomes de branch acima são sugestões; na prática as branches mergeadas são apagadas depois do PR e a `main` é a única de longa duração.
 
 ## Preparação para a avaliação
 
