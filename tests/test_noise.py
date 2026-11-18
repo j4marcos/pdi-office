@@ -118,3 +118,30 @@ def test_adaptativa_smax_invalido(smax):
 def test_ps_pp_mensagem_mostra_soma_exata():
     with pytest.raises(ValueError, match="1.004"):
         salt_pepper_noise(PLANA, ps=0.504, pp=0.5)
+
+
+def test_info_pixels_alterados_sal_e_pimenta():
+    from pdi.ops.noise import pixels_alterados
+
+    img = np.full((100, 100), 128, np.uint8)
+    out = img.copy()
+    out[:10, :] = 255  # 10% dos pixels
+    assert pixels_alterados(img, out) == {"Pixels alterados": "10.00%"}
+    assert pixels_alterados(img, img) == {"Pixels alterados": "0.00%"}
+
+
+def test_info_rgb_conta_pixel_se_algum_canal_mudou():
+    from pdi.ops.noise import pixels_alterados
+
+    img = np.zeros((10, 10, 3), np.uint8)
+    out = img.copy()
+    out[0, :, 1] = 5  # só um canal em 10 de 100 pixels
+    assert pixels_alterados(img, out) == {"Pixels alterados": "10.00%"}
+
+
+@pytest.mark.parametrize("op_id", ["noise_gauss", "noise_salt", "noise_pepper", "noise_salt_pepper", "adaptive_median"])
+def test_operacoes_preenchem_info(op_id):
+    from pdi.core import registry
+
+    img = np.random.default_rng(0).integers(0, 256, (32, 32), dtype=np.uint8)
+    assert "Pixels alterados" in registry.get(op_id).run(img).info

@@ -6,6 +6,7 @@ from numpy.lib.stride_tricks import sliding_window_view
 from pdi.core.registry import register
 from pdi.core.types import Operation, Param, Result
 from pdi.core.utils import per_channel
+from pdi.ops.noise import pixels_alterados
 
 FAIXA = 64  # linhas processadas por vez; limita a memória das janelas
 
@@ -55,14 +56,15 @@ def adaptive_median(img: np.ndarray, smax: int = 7) -> Result:
         smax: Tamanho máximo (ímpar) da janela.
 
     Returns:
-        Result com a imagem restaurada.
+        Result com a imagem restaurada e a % de pixels alterados em ``info``.
 
     Raises:
         ValueError: Se ``smax`` for menor que 3 ou par.
     """
     if smax < 3 or smax % 2 == 0:
         raise ValueError(f"smax deve ser ímpar e >= 3 (recebido {smax})")
-    return Result(images=[("Resultado", _adaptive(img, smax))])
+    out = _adaptive(img, smax)
+    return Result(images=[("Resultado", out)], info=pixels_alterados(img, out))
 
 
 register(Operation(
