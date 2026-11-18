@@ -13,6 +13,28 @@ from pdi.core.utils import per_channel, to_uint8
 CATEGORIA = "Ruído"
 
 
+def pixels_alterados(original: np.ndarray, saida: np.ndarray) -> dict[str, str]:
+    """Métrica para ``Result.info``: porcentagem de pixels que mudaram.
+
+    Em RGB, o pixel conta como alterado se qualquer canal mudou.
+
+    Args:
+        original: Imagem de entrada.
+        saida: Imagem processada, do mesmo shape.
+
+    Returns:
+        Dicionário com a chave "Pixels alterados" (ex.: ``"4.95%"``).
+    """
+    mudou = original != saida
+    if mudou.ndim == 3:
+        mudou = mudou.any(axis=2)
+    return {"Pixels alterados": f"{mudou.mean():.2%}"}
+
+
+def _resultado(img: np.ndarray, out: np.ndarray) -> Result:
+    return Result(images=[("Resultado", out)], info=pixels_alterados(img, out))
+
+
 @per_channel
 def _gauss(img: np.ndarray, mean: float, std: float, rng: np.random.Generator) -> np.ndarray:
     return to_uint8(img + rng.normal(mean, std, img.shape))
@@ -37,9 +59,9 @@ def gaussian_noise(img: np.ndarray, mean: float = 0.0, std: float = 20.0, seed: 
         seed: Semente do gerador, opcional.
 
     Returns:
-        Result com a imagem ruidosa (valores limitados a 0-255).
+        Result com a imagem ruidosa (valores limitados a 0-255) e a % de pixels alterados em ``info``.
     """
-    return Result(images=[("Resultado", _gauss(img, mean, std, np.random.default_rng(seed)))])
+    return _resultado(img, _gauss(img, mean, std, np.random.default_rng(seed)))
 
 
 def salt_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> Result:
@@ -51,9 +73,9 @@ def salt_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> Res
         seed: Semente do gerador, opcional.
 
     Returns:
-        Result com a imagem ruidosa.
+        Result com a imagem ruidosa e a % de pixels alterados em ``info``.
     """
-    return Result(images=[("Resultado", _impulso(img, p, 0.0, np.random.default_rng(seed)))])
+    return _resultado(img, _impulso(img, p, 0.0, np.random.default_rng(seed)))
 
 
 def pepper_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> Result:
@@ -65,9 +87,9 @@ def pepper_noise(img: np.ndarray, p: float = 0.05, seed: int | None = None) -> R
         seed: Semente do gerador, opcional.
 
     Returns:
-        Result com a imagem ruidosa.
+        Result com a imagem ruidosa e a % de pixels alterados em ``info``.
     """
-    return Result(images=[("Resultado", _impulso(img, 0.0, p, np.random.default_rng(seed)))])
+    return _resultado(img, _impulso(img, 0.0, p, np.random.default_rng(seed)))
 
 
 def salt_pepper_noise(img: np.ndarray, ps: float = 0.05, pp: float = 0.05, seed: int | None = None) -> Result:
@@ -80,14 +102,14 @@ def salt_pepper_noise(img: np.ndarray, ps: float = 0.05, pp: float = 0.05, seed:
         seed: Semente do gerador, opcional.
 
     Returns:
-        Result com a imagem ruidosa.
+        Result com a imagem ruidosa e a % de pixels alterados em ``info``.
 
     Raises:
         ValueError: Se ps + pp > 1.
     """
     if ps + pp > 1:
         raise ValueError(f"Ps + Pp deve ser <= 1 (recebido {ps + pp:g})")
-    return Result(images=[("Resultado", _impulso(img, ps, pp, np.random.default_rng(seed)))])
+    return _resultado(img, _impulso(img, ps, pp, np.random.default_rng(seed)))
 
 
 _AMBOS = {"gray", "rgb"}
