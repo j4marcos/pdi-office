@@ -8,11 +8,11 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações e 12 das 23 operações previstas, todas testadas:
+A janela ainda não existe. Hoje o repositório tem o contrato das operações e 16 das 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta | Interface (PySide6), abrir/salvar PNG, decomposição RGB e HSV, limiar, log, potência, equalização, fatiamento, filtros Gauss e Butterworth na frequência (em ramo à parte) |
+| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta | Interface (PySide6), abrir/salvar PNG, decomposição RGB e HSV, limiar, log, potência, equalização, fatiamento |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
@@ -59,7 +59,7 @@ projeto-DPI/
 - `core/types.py`: `Param`, `Result` e `Operation`. A interface gera os controles a partir dos `Param` de cada operação.
 - `core/registry.py`: lista global; cada módulo de `ops/` registra suas operações ao ser importado.
 - `core/utils.py`: `to_uint8` e `per_channel` (aplica uma função canal a canal em RGB).
-- `ops/`: `spatial.py`, `noise.py` e `restoration.py` prontos; `color.py` vazio.
+- `ops/`: `spatial.py`, `noise.py`, `restoration.py` e `frequency.py` prontos; `color.py` vazio; `intensity.py` ainda não existe.
 
 ## Main Tools & Stack
 
