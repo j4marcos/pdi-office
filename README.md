@@ -18,6 +18,8 @@ A janela ainda não existe. Hoje o repositório tem o contrato das operações e
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: interface e E/S de PNG (#4, #3), operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
+
 ## Quick Start
 
 Pré-requisito: Python 3.11 ou superior.
