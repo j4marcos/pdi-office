@@ -37,7 +37,18 @@ Enquanto a interface não existe, o programa só imprime as versões do NumPy e 
 PDI OK: numpy 2.5.5 | opencv 5.1.0
 ```
 
-Se o comando falhar, confira a versão do Python (`python3 --version`). Em Linux, o PySide6 pode pedir bibliotecas do sistema (ex.: `libegl1`, `libxkbcommon0`) quando a janela passar a existir.
+### Linux (Debian/Ubuntu)
+
+Duas dependências do sistema podem faltar em instalações mínimas (contêiner, WSL, servidor). Em uma instalação desktop completa normalmente já estão presentes, e o `run.sh` mostra o comando certo se faltar algo.
+
+```bash
+sudo apt install python3 python3-venv          # o venv não vem junto com o python3 no Debian/Ubuntu
+sudo apt install libgl1 libegl1 libx11-6 libx11-xcb1 libdbus-1-3 libfontconfig1 libfreetype6 libglib2.0-0 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xkb1 libxkbcommon0 libxkbcommon-x11-0
+```
+
+A segunda linha são as bibliotecas que o Qt (PySide6) e o OpenCV carregam (OpenGL, EGL, X11/xcb, fontes). Testado em Ubuntu 24.04 e Debian 12 limpos (Docker): `./run.sh` e uma janela Qt real (plugin xcb, em servidor X virtual) funcionando nos dois; o backend Qt do matplotlib foi conferido no Ubuntu. Em Fedora ou Arch os nomes dos pacotes mudam, mas as bibliotecas são as mesmas.
+
+Se o comando falhar por outro motivo, confira a versão do Python (`python3 --version`; precisa ser 3.11 ou superior).
 
 ## Project Organization
 
