@@ -109,7 +109,7 @@ def sharpen(img: np.ndarray, k: float = 1.0, sigma: float = 1.0, ksize: int = 5)
 
 
 def _laplacian_kernel(ksize: int, neighborhood: str) -> np.ndarray:
-    """Monta o kernel do Laplaciano (centro negativo, soma sempre 0).
+    """Monta o kernel do Laplaciano (centro -4 ou -8, soma 0, para qualquer ``ksize``).
 
     Args:
         ksize: Tamanho (ímpar) do kernel.
@@ -125,7 +125,10 @@ def _laplacian_kernel(ksize: int, neighborhood: str) -> np.ndarray:
         kernel[ksize // 2, :] = 1
         kernel[:, ksize // 2] = 1
     kernel[ksize // 2, ksize // 2] = 0
-    kernel[ksize // 2, ksize // 2] = -kernel.sum()
+    # Escala para o centro valer -8 (vizinhança 8) ou -4 (vizinhança 4) em qualquer
+    # ksize; sem isso a imagem realçada satura em janelas grandes.
+    kernel *= int(neighborhood) / kernel.sum()
+    kernel[ksize // 2, ksize // 2] = -int(neighborhood)
     return kernel
 
 
