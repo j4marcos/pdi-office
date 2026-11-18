@@ -1,8 +1,5 @@
 @echo off
+rem Prepara o ambiente (.venv + dependencias) e abre o app. Logica em scripts\bootstrap.py.
 cd /d "%~dp0"
-if not exist .venv python -m venv .venv
-call .venv\Scripts\activate
-pip install -q -r requirements.txt
-set PYTHONPATH=src
-python -m pdi
-pause
+where py >nul 2>nul && (py -3 scripts\bootstrap.py %*) || (python scripts\bootstrap.py %*)
+if errorlevel 1 pause

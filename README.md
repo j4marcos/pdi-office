@@ -1,5 +1,7 @@
 # projeto-DPI
 
+[![CI](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml)
+
 Aplicativo desktop em Python para aplicar processos de processamento digital de imagens (cor, intensidade, frequência, filtros espaciais, ruído e restauração) a imagens `.png`, ajustando os parâmetros e comparando original e resultado. Projeto da disciplina Introdução ao Processamento Digital de Imagens (UFPB-CI-DSC).
 
 ## Overview
@@ -25,31 +27,50 @@ Pré-requisito: Python 3.11 ou superior.
 .\run.bat     # Windows
 ```
 
-O script cria o ambiente virtual `.venv`, instala `requirements.txt` e executa `python -m pdi`. Enquanto a interface não existe, o programa só imprime as versões do NumPy e do OpenCV para confirmar que a instalação funcionou:
+O script (`scripts/bootstrap.py`) cria o ambiente virtual `.venv`, instala as dependências e executa `python -m pdi`. Nas execuções seguintes ele só reinstala se `pyproject.toml` ou `requirements.txt` mudaram, então abre em menos de um segundo. Para só preparar o ambiente, sem abrir o app: `./run.sh --setup-only`.
+
+Enquanto a interface não existe, o programa só imprime as versões do NumPy e do OpenCV para confirmar que a instalação funcionou:
 
 ```
 PDI OK: numpy 2.5.5 | opencv 5.1.0
 ```
 
+Se o comando falhar, confira a versão do Python (`python3 --version`). Em Linux, o PySide6 pode pedir bibliotecas do sistema (ex.: `libegl1`, `libxkbcommon0`) quando a janela passar a existir.
+
 ## Project Organization
 
 ```
 projeto-DPI/
+├── .github/       # CI e release (GitHub Actions)
+│   ├── workflows/
+│   │   ├── ci.yml
+│   │   └── release.yml
+│   └── dependabot.yml
 ├── docs/          # documentation
 │   ├── PLANO.md   # plano da equipe e conferência da especificação
 │   └── projeto.pdf
 ├── samples/       # imagens PNG para teste
 │   └── TESTE_FORMAS.png
+├── scripts/       # bootstrap.py (lançador) e benchmark.py
+│   ├── benchmark.py
+│   └── bootstrap.py
 ├── src/           # source code
 │   └── pdi/
 │       ├── core/  # contrato compartilhado (Operation, registro, utilitários)
 │       ├── gui/   # interface PySide6 (a implementar)
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
-├── scripts/       # utilitários (benchmark)
 ├── tests/         # test suite
+│   ├── test_color.py
+│   ├── test_frequecy.py
+│   ├── test_intesity.py
+│   ├── test_noise.py
+│   ├── test_spatial.py
+│   └── test_utils.py
+├── .gitignore
 ├── CONTRIBUTING.md
 ├── pyproject.toml
+├── README.md
 ├── requirements.txt
 ├── run.bat
 └── run.sh
@@ -64,14 +85,20 @@ projeto-DPI/
 
 ## Main Tools & Stack
 
+As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirements.txt` apenas instala o projeto com as ferramentas de teste (`pip install -r requirements.txt`).
+
 | Biblioteca | Versão mín. | Uso |
 |---|---|---|
-| Python | 3.11 | Linguagem |
+| Python | 3.11 | Linguagem (CI testa 3.11, 3.12 e 3.13) |
 | PySide6 | 6.6 | Interface gráfica (ainda não usada no código) |
 | opencv-python | 4.9 | Filtros espaciais, Sobel, Laplaciano, HSV, leitura e escrita de PNG |
 | NumPy | 1.26 | Mediana adaptativa, ruídos, operações pontuais e de frequência |
 | Matplotlib | 3.8 | Histogramas e espectros na interface (ainda não usada no código) |
-| pytest | 8 | Testes |
+| pytest | 8 | Testes (extra `dev`) |
+
+### CI
+
+O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py`) em Linux e Windows. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
 
 ## Usage
 
@@ -82,7 +109,7 @@ projeto-DPI/
 .venv/bin/python -m pytest tests/test_spatial.py
 ```
 
-Depois do `./run.sh` o `.venv` já existe. A configuração de `pythonpath` está no `pyproject.toml`.
+Depois do `./run.sh` (ou `./run.sh --setup-only`) o `.venv` já existe com o projeto instalado em modo editável.
 
 ### Aplicar uma operação por código
 
@@ -98,12 +125,12 @@ res = registry.get("median").run(img, ksize=5)
 cv2.imwrite("saida.png", res.images[0][1])
 ```
 
-Execute com `PYTHONPATH=src`. `registry.available_for("gray")` e `registry.available_for("rgb")` listam as operações válidas para cada tipo de imagem. Os parâmetros de cada uma estão em `registry.get(id).params`.
+Execute com o Python do `.venv`. `registry.available_for("gray")` e `registry.available_for("rgb")` listam as operações válidas para cada tipo de imagem. Os parâmetros de cada uma estão em `registry.get(id).params`.
 
 ### Benchmark
 
 ```bash
-PYTHONPATH=src .venv/bin/python scripts/benchmark.py     # todas as operações em 1024×1024
+.venv/bin/python scripts/benchmark.py     # todas as operações em 1024×1024
 ```
 
 Imprime o tempo de cada operação em cinza e RGB e sai com código 1 se alguma passar de 2 s (meta do projeto).
@@ -114,4 +141,4 @@ PNG em cinza 8 bits `(H, W)` ou RGB 24 bits `(H, W, 3)`, sempre `uint8`. Operaç
 
 ## Contributing
 
-Mudanças entram na `main` por pull request revisado por outro membro; `core/` exige aprovação dos três. O padrão de docstrings (estilo Google, em PT-BR) está em [CONTRIBUTING.md](CONTRIBUTING.md). Arquitetura, divisão de tarefas e cronograma estão em [docs/PLANO.md](docs/PLANO.md).
+Mudanças entram na `main` por pull request revisado por outro membro; `core/` exige aprovação dos três, e o CI precisa passar. O padrão de docstrings (estilo Google, em PT-BR) está em [CONTRIBUTING.md](CONTRIBUTING.md). Arquitetura, divisão de tarefas e cronograma estão em [docs/PLANO.md](docs/PLANO.md).
