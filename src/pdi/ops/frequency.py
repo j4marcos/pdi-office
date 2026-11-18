@@ -1,7 +1,9 @@
 """Filtros no domínio da frequência: Gauss e Butterworth, passa-baixa (PB) e passa-alta (PA).
 
 Os filtros H(u, v) são gerados centralizados (frequência zero no centro do espectro).
-Em RGB a filtragem é feita de forma independente em cada canal.
+A imagem é espelhada para 2M x 2N antes da FFT (sem isso o filtro "dá a volta" nas
+bordas) e recortada depois. Em RGB a filtragem é feita de forma independente em cada
+canal. A D0 é medida em pixels do espectro com padding (2M x 2N).
 """
 
 import numpy as np
@@ -32,23 +34,48 @@ def _mascara(shape: tuple[int, int], familia: str, passa: str, d0: float, n: int
     return 1.0 - H if passa == "alta" else H
 
 
+def _padded(img: np.ndarray) -> np.ndarray:
+    """Espelha a imagem (2M x 2N) para a filtragem não "dar a volta" pelas bordas."""
+    M, N = img.shape
+    return np.pad(img.astype(np.float64), ((0, M), (0, N)), mode="reflect")
+
+
 @per_channel
-def _filtrar(img: np.ndarray, familia: str, passa: str, d0: float, n: int) -> np.ndarray:
-    H = _mascara(img.shape, familia, passa, d0, n)
-    F = np.fft.fftshift(np.fft.fft2(img.astype(np.float64)))
-    return to_uint8(np.real(np.fft.ifft2(np.fft.ifftshift(F * H))))
+def _filtrar(img: np.ndarray, H: np.ndarray) -> np.ndarray:
+    """Filtra um canal com a máscara ``H`` (do tamanho da imagem com padding); devolve float (M, N)."""
+    M, N = img.shape
+    F = np.fft.fftshift(np.fft.fft2(_padded(img)))
+    return np.real(np.fft.ifft2(np.fft.ifftshift(F * H)))[:M, :N]
+
+
+def _espectro(img: np.ndarray) -> np.ndarray:
+    """Espectro de magnitude (log) centralizado; em RGB usa a média dos canais."""
+    canal = img if img.ndim == 2 else img.mean(axis=2)
+    return np.abs(np.fft.fftshift(np.fft.fft2(_padded(canal))))
 
 
 def _executar(img: np.ndarray, familia: str, passa: str, d0: float, n: int = 2) -> Result:
+    """Aplica o filtro e monta o Result (resultado em ``images``; espectros e máscara em ``plots``).
+
+    O passa-alta tem média ~0 e valores negativos, então é normalizado para 0-255
+    (depois de juntar os canais, para não alterar as cores); o passa-baixa só é limitado.
+    """
     if d0 <= 0:
         raise ValueError(f"D0 deve ser > 0 (recebido {d0:g})")
     if familia == "butter" and n < 1:
         raise ValueError(f"A ordem n deve ser >= 1 (recebido {n})")
-    H = _mascara(img.shape[:2], familia, passa, d0, n)
-    return Result(images=[
-        ("Resultado", _filtrar(img, familia, passa, d0, n)),
-        ("Filtro H(u, v)", to_uint8(H * 255)),
-    ])
+    M, N = img.shape[:2]
+    H = _mascara((2 * M, 2 * N), familia, passa, d0, n)
+    saida = to_uint8(_filtrar(img, H), normalize=(passa == "alta"))
+    F = _espectro(img)
+    return Result(
+        images=[("Resultado", saida)],
+        plots=[
+            ("Espectro |F|", {"type": "image", "data": to_uint8(np.log1p(F), normalize=True)}),
+            ("Filtro H(u, v)", {"type": "image", "data": to_uint8(H * 255)}),
+            ("Espectro filtrado |F·H|", {"type": "image", "data": to_uint8(np.log1p(F * H), normalize=True)}),
+        ],
+    )
 
 
 def gaussian_lowpass(img: np.ndarray, d0: float = 30.0) -> Result:
@@ -59,7 +86,7 @@ def gaussian_lowpass(img: np.ndarray, d0: float = 30.0) -> Result:
         d0: Frequência de corte.
 
     Returns:
-        Result com a imagem suavizada e a máscara do filtro.
+        Result com a imagem suavizada; espectros e máscara em ``plots``.
 
     Raises:
         ValueError: Se d0 <= 0.
@@ -75,7 +102,7 @@ def gaussian_highpass(img: np.ndarray, d0: float = 30.0) -> Result:
         d0: Frequência de corte.
 
     Returns:
-        Result com a imagem com bordas realçadas e a máscara do filtro.
+        Result com a imagem com bordas realçadas (normalizada); espectros e máscara em ``plots``.
 
     Raises:
         ValueError: Se d0 <= 0.
@@ -92,7 +119,7 @@ def butterworth_lowpass(img: np.ndarray, d0: float = 30.0, n: int = 2) -> Result
         n: Ordem do filtro (quanto maior, mais abrupta a transição).
 
     Returns:
-        Result com a imagem suavizada e a máscara do filtro.
+        Result com a imagem suavizada; espectros e máscara em ``plots``.
 
     Raises:
         ValueError: Se d0 <= 0 ou n < 1.
@@ -109,7 +136,7 @@ def butterworth_highpass(img: np.ndarray, d0: float = 30.0, n: int = 2) -> Resul
         n: Ordem do filtro (quanto maior, mais abrupta a transição).
 
     Returns:
-        Result com a imagem com bordas realçadas e a máscara do filtro.
+        Result com a imagem com bordas realçadas (normalizada); espectros e máscara em ``plots``.
 
     Raises:
         ValueError: Se d0 <= 0 ou n < 1.
