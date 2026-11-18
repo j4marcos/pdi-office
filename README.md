@@ -10,11 +10,11 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações e 18 das 23 operações previstas, todas testadas:
+A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e 20 das 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV | Interface (PySide6), abrir/salvar PNG, limiar, log, potência, equalização, fatiamento |
+| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Interface (PySide6: janela, painel de parâmetros, visualização), limiarização, equalização, fatiamento |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
@@ -94,7 +94,9 @@ projeto-DPI/
 - `core/types.py`: `Param`, `Result` e `Operation`. A interface gera os controles a partir dos `Param` de cada operação.
 - `core/registry.py`: lista global; cada módulo de `ops/` registra suas operações ao ser importado.
 - `core/utils.py`: `to_uint8` e `per_channel` (aplica uma função canal a canal em RGB).
-- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py` e `color.py` prontos; `intensity.py` ainda não existe.
+- `core/image_io.py`: `load_image` (cinza ou RGB `uint8`, com avisos para 16 bits, alfa e paleta) e `save_image` (`.png`).
+- `gui/worker.py`: `OperationWorker` (QThread) roda uma operação, mede o tempo e emite `succeeded` ou `failed`.
+- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (só log e potência por enquanto) prontos.
 
 ## Main Tools & Stack
 
