@@ -5,29 +5,65 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSplitter, QStackedWidget, QTabBar, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSplitter, QStackedWidget, QTabBar, QVBoxLayout, QWidget
 
 from pdi.core.types import Result
 from pdi.core.utils import image_kind
+from pdi.gui import icons, theme
 from pdi.gui.image_view import ImageView
 
 
-HEADER_H = 30
+HEADER_H = 34
 
 
-def _cabecalho(rotulo: QLabel, extra: QWidget | None = None) -> QWidget:
+def _cabecalho(*widgets: QWidget) -> QWidget:
     """Faixa de altura fixa acima de cada painel (mesma altura nos dois, para as imagens alinharem)."""
     w = QWidget()
-    w.setObjectName("PaneHeaderRow")
     w.setFixedHeight(HEADER_H)
     lay = QHBoxLayout(w)
-    lay.setContentsMargins(0, 0, 0, 0)
-    lay.setSpacing(0)
-    lay.addWidget(rotulo)
-    if extra is not None:
-        lay.addWidget(extra, 1, Qt.AlignmentFlag.AlignBottom)
-    lay.addStretch(0 if extra is not None else 1)
+    lay.setContentsMargins(4, 0, 0, 0)
+    lay.setSpacing(8)
+    for x in widgets:
+        lay.addWidget(x, 0, Qt.AlignmentFlag.AlignVCenter)
+    lay.addStretch(1)
     return w
+
+
+def _cartao(*widgets: QWidget) -> QFrame:
+    """Cartão arredondado (fundo da área da imagem) que envolve o visualizador."""
+    f = QFrame()
+    f.setObjectName("Pane")
+    lay = QVBoxLayout(f)
+    lay.setContentsMargins(1, 1, 1, 1)
+    for x in widgets:
+        lay.addWidget(x)
+    return f
+
+
+def _chip(texto: str, nome: str = "ChipMuted") -> QLabel:
+    c = QLabel(texto)
+    c.setObjectName(nome)
+    return c
+
+
+def _estado_vazio() -> tuple[QWidget, QLabel]:
+    """Mensagem centralizada com ícone, mostrada quando não há prévia."""
+    w = QWidget()
+    ic = QLabel()
+    ic.setPixmap(icons.pixmap("image", theme.FG_DIM, 40, stroke=1.5))
+    ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    txt = QLabel()
+    txt.setObjectName("EmptyState")
+    txt.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    txt.setWordWrap(True)
+    txt.setMaximumWidth(320)
+    lay = QVBoxLayout(w)
+    lay.addStretch(1)
+    lay.addWidget(ic)
+    lay.addSpacing(6)
+    lay.addWidget(txt, 0, Qt.AlignmentFlag.AlignHCenter)
+    lay.addStretch(1)
+    return w, txt
 
 
 @dataclass
@@ -73,26 +109,25 @@ class ImageTab(QWidget):
         self.result_params: dict | None = None
         self.file_size = self.path.stat().st_size if self.path.exists() else 0
 
-        self._hdr_esq = QLabel()
-        self._hdr_esq.setObjectName("PaneHeader")
+        self._hdr_esq = _chip("Original", "PaneHeader")
+        self._chip_esq = _chip("")
         self.left = ImageView()
 
-        self._hdr_dir = QLabel("PRÉVIA")
-        self._hdr_dir.setObjectName("PaneHeader")
+        self._hdr_dir = _chip("Prévia", "PaneHeader")
+        self._chip_dir = _chip("", "Chip")
+        self._chip_dir.hide()
         self._abas_res = QTabBar()
         self._abas_res.setObjectName("ResultTabs")
         self._abas_res.setDrawBase(False)
         self._abas_res.setExpanding(False)
-        self._abas_res.setElideMode(Qt.TextElideMode.ElideRight)
+        self._abas_res.setElideMode(Qt.TextElideMode.ElideNone)
+        self._abas_res.setUsesScrollButtons(True)
         self._abas_res.currentChanged.connect(self._mostrar_resultado)
         self.right = ImageView()
         self._plot = None  # PlotView, criado na primeira vez (Matplotlib demora a importar)
         self._pilha = QStackedWidget()
         self._pilha.addWidget(self.right)
-        self._vazio = QLabel("Escolha um processo na barra à esquerda para ver a prévia aqui.")
-        self._vazio.setObjectName("Muted")
-        self._vazio.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._vazio.setWordWrap(True)
+        self._vazio, self._vazio_txt = _estado_vazio()
         self._pilha.addWidget(self._vazio)
         self._pilha.setCurrentWidget(self._vazio)
 
@@ -105,15 +140,16 @@ class ImageTab(QWidget):
         el = QVBoxLayout(esq)
         el.setContentsMargins(0, 0, 0, 0)
         el.setSpacing(0)
-        el.addWidget(_cabecalho(self._hdr_esq))
-        el.addWidget(self.left, 1)
+        el.addWidget(_cabecalho(self._hdr_esq, self._chip_esq))
+        el.addWidget(_cartao(self.left), 1)
         dir_ = QWidget()
         dl = QVBoxLayout(dir_)
         dl.setContentsMargins(0, 0, 0, 0)
         dl.setSpacing(0)
-        dl.addWidget(_cabecalho(self._hdr_dir, self._abas_res))
-        dl.addWidget(self._pilha, 1)
+        dl.addWidget(_cabecalho(self._hdr_dir, self._chip_dir))
+        dl.addWidget(_cartao(self._pilha), 1)
         split = QSplitter(Qt.Orientation.Horizontal)
+        split.setObjectName("PaneSplit")
         split.addWidget(esq)
         split.addWidget(dir_)
         split.setChildrenCollapsible(False)
@@ -122,11 +158,28 @@ class ImageTab(QWidget):
         self._split = split
         self._dividido = False
 
+        # saídas do processo: faixa de largura total, logo abaixo das abas de arquivo
+        self._faixa_res = QWidget()
+        self._faixa_res.setObjectName("OutputBar")
+        self._faixa_res.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        fl = QHBoxLayout(self._faixa_res)
+        fl.setContentsMargins(10, 0, 10, 0)
+        fl.setSpacing(10)
+        rotulo = QLabel("SAÍDAS")
+        rotulo.setObjectName("SectionTitle")
+        fl.addWidget(rotulo, 0, Qt.AlignmentFlag.AlignVCenter)
+        fl.addWidget(self._abas_res, 1, Qt.AlignmentFlag.AlignBottom)
+
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(split)
+        lay.setSpacing(0)
+        lay.addWidget(self._faixa_res)
+        corpo = QVBoxLayout()
+        corpo.setContentsMargins(10, 0, 10, 10)
+        corpo.addWidget(split)
+        lay.addLayout(corpo, 1)
 
-        self._abas_res.hide()
+        self._faixa_res.hide()
         self._atualizar_esquerda()
 
     def showEvent(self, ev) -> None:  # noqa: N802 (nome do Qt)
@@ -159,7 +212,9 @@ class ImageTab(QWidget):
 
     def _atualizar_esquerda(self) -> None:
         n = len(self.steps)
-        self._hdr_esq.setText("ORIGINAL" if not n else f"ATUAL · {n} PROCESSO{'S' if n > 1 else ''} APLICADO{'S' if n > 1 else ''}")
+        self._hdr_esq.setText("Original" if not n else "Atual")
+        self._chip_esq.setText(f"{n} processo{'s' if n > 1 else ''} aplicado{'s' if n > 1 else ''}")
+        self._chip_esq.setVisible(bool(n))
         self.left.set_image(self.current)
 
     # --- prévia --------------------------------------------------------------------------------
@@ -169,7 +224,8 @@ class ImageTab(QWidget):
         Args:
             nome: Nome do processo em execução.
         """
-        self._hdr_dir.setText("PRÉVIA · PROCESSANDO…")
+        self._chip_dir.setText("processando…")
+        self._chip_dir.show()
 
     def set_result(self, op_id: str, nome: str, params: dict, result: Result) -> None:
         """Mostra o resultado de um processo na prévia.
@@ -182,7 +238,7 @@ class ImageTab(QWidget):
         """
         anterior = self._abas_res.tabText(self._abas_res.currentIndex()) if self._abas_res.count() else None
         self.result, self.result_op_id, self.result_params = result, op_id, dict(params)
-        self._hdr_dir.setText("PRÉVIA")
+        self._chip_dir.hide()
         self._hdr_dir.setToolTip(nome)
         self._abas_res.blockSignals(True)
         while self._abas_res.count():
@@ -196,7 +252,7 @@ class ImageTab(QWidget):
         for i in range(self._abas_res.count()):  # mantém a mesma saída ao mexer nos parâmetros
             if self._abas_res.tabText(i) == anterior:
                 alvo = i
-        self._abas_res.setVisible(self._abas_res.count() > 1)
+        self._faixa_res.setVisible(self._abas_res.count() > 1)
         self._abas_res.setCurrentIndex(alvo)
         self._mostrar_resultado(alvo)
 
@@ -207,9 +263,9 @@ class ImageTab(QWidget):
             mensagem: Texto opcional a exibir no lugar da prévia (o motivo da remoção).
         """
         self.result, self.result_op_id, self.result_params = None, None, None
-        self._hdr_dir.setText("PRÉVIA")
-        self._abas_res.hide()
-        self._vazio.setText(mensagem or "Escolha um processo na barra à esquerda para ver a prévia aqui.")
+        self._chip_dir.hide()
+        self._faixa_res.hide()
+        self._vazio_txt.setText(mensagem or "Escolha um processo na barra à esquerda para ver a prévia aqui.")
         self.right.set_image(None)
         self._pilha.setCurrentWidget(self._vazio)
 

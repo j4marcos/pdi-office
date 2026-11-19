@@ -1,20 +1,22 @@
-"""Janela principal: barra de topo, lista de processos, abas de arquivos, parâmetros e barra de status.
+"""Janela principal: lista de processos, abas de arquivos, parâmetros e barra de status.
 
 Layout inspirado no VS Code::
 
-    ┌──────────────────────── barra de topo (projeto, menus) ───────────────────────┐
-    │ processos │ [aba 1] [aba 2] [+]                              │ parâmetros     │
+    ┌───────────┬──────────────────────────────────────────────────┬────────────────┐
+    │ logo/menu │ [aba 1] [aba 2] [+]                              │ parâmetros     │
+    │ processos │                                                  │                │
     │ (grupos)  │  original / atual        │  prévia do processo   │ ações, info    │
     └──────────────────────── barra de status (imagem aberta) ──────────────────────┘
 """
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer
+from PySide6.QtGui import QAction, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -30,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from pdi.core import image_io, registry
 from pdi.core.types import Operation, Result
+from pdi.gui import icons, theme
 from pdi.gui.image_tab import ImageTab
 from pdi.gui.operation_list import OperationList
 from pdi.gui.param_panel import ParamPanel
@@ -71,6 +74,41 @@ def step_label(op: Operation, params: dict) -> str:
     return f"{op.name} ({partes})"
 
 
+
+class EditorTabBar(QTabBar):
+    """Barra de abas no estilo VS Code: o "x" só aparece na aba ativa e na aba sob o mouse."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setMouseTracking(True)
+        self._hover = -1
+        self.currentChanged.connect(lambda _i: self.refresh_close())
+
+    def refresh_close(self) -> None:
+        """Mostra o ícone de fechar só onde deve (o botão continua no lugar para a largura não mudar)."""
+        for i in range(self.count()):
+            b = self.tabButton(i, QTabBar.ButtonPosition.RightSide)
+            if b is not None:
+                b.setIcon(b.property("icone") if i in (self.currentIndex(), self._hover) else QIcon())
+
+    def _set_hover(self, i: int) -> None:
+        if i != self._hover:
+            self._hover = i
+            self.refresh_close()
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 (nome do Qt)
+        super().mouseMoveEvent(event)
+        self._set_hover(self.tabAt(event.position().toPoint()))
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        super().leaveEvent(event)
+        self._set_hover(-1)
+
+    def tabLayoutChange(self) -> None:  # noqa: N802
+        super().tabLayoutChange()
+        self.refresh_close()
+
+
 class MainWindow(QMainWindow):
     """Janela do aplicativo."""
 
@@ -94,15 +132,20 @@ class MainWindow(QMainWindow):
 
         # --- centro: abas ---------------------------------------------------------------------
         self.tabs = QTabWidget()
+        self.tabs.setTabBar(EditorTabBar())
         self.tabs.setMovable(True)
         self.tabs.setDocumentMode(True)
         self.tabs.setUsesScrollButtons(True)
         self.tabs.setElideMode(Qt.TextElideMode.ElideMiddle)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.tabs.currentChanged.connect(self._aba_mudou)
+        self.tabs.setIconSize(QSize(14, 14))
+        self.tabs.tabBar().setDrawBase(False)
+        self._icone_aba = icons.icon("image", theme.ACCENT_TEXT, 14)
         nova = QToolButton()
         nova.setObjectName("NewTab")
-        nova.setText("+")
+        nova.setIcon(icons.icon("plus", theme.FG_MUTED, 16, active=theme.FG))
+        nova.setCursor(Qt.CursorShape.PointingHandCursor)
         nova.setToolTip("Nova aba (Ctrl+T)")
         nova.setAutoRaise(True)
         nova.clicked.connect(self.new_tab)
@@ -119,24 +162,32 @@ class MainWindow(QMainWindow):
         self.panel.undoRequested.connect(self.undo)
         self.panel.resetRequested.connect(self.reset)
 
+        self.centro = QFrame()
+        self.centro.setObjectName("Editor")
+        cl = QVBoxLayout(self.centro)
+        cl.setContentsMargins(1, 1, 1, 1)
+        cl.addWidget(self.tabs)
+
         self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.split.setObjectName("MainSplit")
         self.split.addWidget(self.op_list)
-        self.split.addWidget(self.tabs)
+        self.split.addWidget(self.centro)
         self.split.addWidget(self.panel)
         self.split.setStretchFactor(1, 1)
-        self.split.setSizes([250, 900, 300])
+        self.split.setSizes([250, 900, 310])
         self.split.setCollapsible(1, False)
 
         # --- barras --------------------------------------------------------------------------
         self._criar_acoes()
-        topo = self._barra_topo()
+        self.op_list.set_header(self._marca())
         status = self._barra_status()
 
         corpo = QWidget()
+        corpo.setObjectName("Root")
+        corpo.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         lay = QVBoxLayout(corpo)
-        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setContentsMargins(theme.GAP, theme.GAP, theme.GAP, 0)
         lay.setSpacing(0)
-        lay.addWidget(topo)
         lay.addWidget(self.split, 1)
         lay.addWidget(status)
         self.setCentralWidget(corpo)
@@ -177,67 +228,83 @@ class MainWindow(QMainWindow):
             a.setCheckable(True)
             a.setChecked(True)
 
-    def _barra_topo(self) -> QWidget:
-        barra = QWidget()
-        barra.setObjectName("TopBar")
-        barra.setFixedHeight(32)
-        lay = QHBoxLayout(barra)
-        lay.setContentsMargins(10, 0, 10, 0)
-        lay.setSpacing(4)
+    def _marca(self) -> QWidget:
+        """Topo da barra lateral: logo, nome do app, projeto e o menu com todas as ações."""
+        marca = QWidget()
+        marca.setObjectName("Brand")
+        lay = QHBoxLayout(marca)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(9)
 
+        logo = QLabel()
+        logo.setObjectName("Logo")
+        logo.setFixedSize(28, 28)
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo.setPixmap(icons.pixmap("logo", "#ffffff", 16))
         nome = QLabel(APP_NAME)
         nome.setObjectName("AppName")
-        lay.addWidget(nome)
-        lay.addSpacing(8)
+        projeto = QLabel(PROJECT_NAME)
+        projeto.setObjectName("ProjectName")
+        textos = QVBoxLayout()
+        textos.setContentsMargins(0, 0, 0, 0)
+        textos.setSpacing(0)
+        textos.addWidget(nome)
+        textos.addWidget(projeto)
 
-        menus = {
+        menu = QMenu(self)
+        grupos = {
             "Arquivo": [self.act_open, self.act_new, None, self.act_export, None, self.act_close, self.act_quit],
             "Editar": [self.act_apply, self.act_undo, self.act_reset],
             "Exibir": [self.act_left, self.act_right, None, self.act_fit, self.act_100, self.act_zin, self.act_zout],
         }
-        for titulo, acoes in menus.items():
-            menu = QMenu(self)
+        for titulo, acoes in grupos.items():
+            sub = menu.addMenu(titulo)
             for a in acoes:
-                menu.addSeparator() if a is None else menu.addAction(a)
-            b = QToolButton()
-            b.setText(titulo)
-            b.setMenu(menu)
-            b.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-            lay.addWidget(b)
+                sub.addSeparator() if a is None else sub.addAction(a)
+        self.btn_menu = QToolButton()
+        self.btn_menu.setObjectName("BrandMenu")
+        self.btn_menu.setIcon(icons.icon("menu", theme.FG_MUTED, 16, active=theme.FG))
+        self.btn_menu.setToolTip("Menu")
+        self.btn_menu.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_menu.setMenu(menu)
+        self.btn_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
 
+        lay.addWidget(logo)
+        lay.addLayout(textos)
         lay.addStretch(1)
-        self.lbl_doc = QLabel()
-        self.lbl_doc.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lay.addWidget(self.lbl_doc)
-        lay.addStretch(1)
-
-        cats = len({op.category for op in self.ops})
-        self.lbl_geral = QLabel(f"{PROJECT_NAME} · {len(self.ops)} processos em {cats} grupos")
-        lay.addWidget(self.lbl_geral)
-        return barra
+        lay.addWidget(self.btn_menu)
+        return marca
 
     def _barra_status(self) -> QWidget:
         barra = QWidget()
         barra.setObjectName("StatusBar")
-        barra.setFixedHeight(24)
+        barra.setFixedHeight(30)
         lay = QHBoxLayout(barra)
-        lay.setContentsMargins(0, 0, 10, 0)
-        lay.setSpacing(16)
+        lay.setContentsMargins(4, 0, 4, 0)
+        lay.setSpacing(14)
+
         self.st_tipo = QLabel()
-        self.st_tipo.setObjectName("StatusAccent")
-        self.st_tipo.setFixedHeight(24)
+        self.st_tipo.setObjectName("Chip")
         self.st_dim = QLabel()
         self.st_arquivo = QLabel()
         self.st_avisos = QLabel()
-        self.st_avisos.setStyleSheet("color: #cca700;")
+        self.st_avisos.setObjectName("ChipWarn")
         self.st_pixel = QLabel()
         self.st_tempo = QLabel()
         self.st_zoom = QLabel()
         for w in (self.st_tipo, self.st_dim, self.st_arquivo, self.st_avisos):
             lay.addWidget(w)
         lay.addStretch(1)
-        for w in (self.st_pixel, self.st_tempo, self.st_zoom):
-            lay.addWidget(w)
+        for icone, w in (("crosshair", self.st_pixel), ("clock", self.st_tempo), ("zoom", self.st_zoom)):
+            par = QWidget()
+            pl = QHBoxLayout(par)
+            pl.setContentsMargins(0, 0, 0, 0)
+            pl.setSpacing(5)
+            ic = QLabel()
+            ic.setPixmap(icons.pixmap(icone, theme.FG_DIM, 13))
+            pl.addWidget(ic)
+            pl.addWidget(w)
+            lay.addWidget(par)
         return barra
 
     def _alternar(self, w: QWidget) -> None:
@@ -275,18 +342,23 @@ class MainWindow(QMainWindow):
         page = WelcomePage()
         page.openRequested.connect(self.open_dialog)
         page.samplesRequested.connect(self.open_files)
-        i = self.tabs.addTab(page, "Nova aba")
+        i = self.tabs.addTab(page, icons.icon("plus", theme.FG_MUTED, 14), "Nova aba")
         self._botao_fechar(page)
         self.tabs.setCurrentIndex(i)
 
     def _botao_fechar(self, w: QWidget) -> None:
         b = QToolButton()
         b.setObjectName("TabClose")
-        b.setText("×")
+        icone = icons.icon("x", theme.FG_MUTED, 14, active=theme.FG)
+        b.setProperty("icone", icone)
+        b.setIcon(icone)
+        b.setFixedSize(20, 20)
+        b.setIconSize(QSize(14, 14))
         b.setToolTip("Fechar (Ctrl+W)")
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.clicked.connect(lambda: self.close_tab(self.tabs.indexOf(w)))
         self.tabs.tabBar().setTabButton(self.tabs.indexOf(w), QTabBar.ButtonPosition.RightSide, b)
+        self.tabs.tabBar().refresh_close()
 
     def open_dialog(self) -> None:
         """Mostra o diálogo de abrir (vários arquivos ``.png``)."""
@@ -327,9 +399,9 @@ class MainWindow(QMainWindow):
                 i = self.tabs.indexOf(atual)
                 self.tabs.removeTab(i)
                 atual.deleteLater()
-                i = self.tabs.insertTab(i, tab, tab.title())
+                i = self.tabs.insertTab(i, tab, self._icone_aba, tab.title())
             else:
-                i = self.tabs.addTab(tab, tab.title())
+                i = self.tabs.addTab(tab, self._icone_aba, tab.title())
             self.tabs.setTabToolTip(i, str(p))
             self._botao_fechar(tab)
             abertas.append(tab)
@@ -438,7 +510,8 @@ class MainWindow(QMainWindow):
         if tab is self.current_tab():
             self.panel.set_info(res.info)
             self.panel.set_status("")
-            self.st_tempo.setText(f"{op.name}: {res.info.get('Tempo de execução', '')}")
+            self.st_tempo.setText(res.info.get("Tempo de execução", ""))
+            self.st_tempo.setToolTip(f"Tempo de execução de {op.name}")
 
     def _previa_erro(self, msg: str) -> None:
         tab, op, _params, _base = self._worker_req
@@ -447,7 +520,7 @@ class MainWindow(QMainWindow):
         if tab is self.current_tab():
             self.panel.set_status(msg, "Error")
             self.panel.set_info(None)
-            self.st_tempo.setText(f"{op.name}: erro")
+            self.st_tempo.setText("erro")
 
     def _worker_terminou(self) -> None:
         self._worker.deleteLater()
@@ -565,21 +638,21 @@ class MainWindow(QMainWindow):
     def _atualizar_barras(self) -> None:
         tab = self.current_tab()
         if tab is None:
-            self.lbl_doc.setText("")
             self.setWindowTitle(APP_NAME)
             for w in (self.st_tipo, self.st_dim, self.st_arquivo, self.st_avisos, self.st_pixel, self.st_tempo, self.st_zoom):
                 w.setText("")
-            self.st_tipo.setText("  Nenhuma imagem aberta  ")
+            self.st_tipo.setText("Nenhuma imagem aberta")
+            self.st_avisos.hide()
             return
         img = tab.current
         h, w = img.shape[:2]
-        self.lbl_doc.setText(f"{tab.path.name} — {tab.path.parent.name or tab.path.parent}")
-        self.lbl_doc.setToolTip(str(tab.path))
+        self.st_arquivo.setToolTip(str(tab.path))
         self.setWindowTitle(f"{tab.title()} — {APP_NAME}")
-        self.st_tipo.setText(f"  {_TIPO_TEXTO[tab.kind]}  ")
+        self.st_tipo.setText(_TIPO_TEXTO[tab.kind])
         self.st_dim.setText(f"{w} × {h} px")
         self.st_arquivo.setText(f"{tab.path.name} · {_tamanho(tab.file_size)}")
-        self.st_avisos.setText(("⚠ " + " ".join(tab.warnings)) if tab.warnings else "")
+        self.st_avisos.setText(" ".join(tab.warnings))
+        self.st_avisos.setVisible(bool(tab.warnings))
         self._mostrar_zoom(tab.zoom())
 
     def _mostrar_zoom(self, z: float) -> None:

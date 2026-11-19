@@ -1,12 +1,41 @@
 """Barra lateral esquerda: lista de processos agrupados por categoria, com busca."""
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QLabel, QLineEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QPainter
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QStyledItemDelegate, QLabel, QLineEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from pdi.core.types import Operation
+from pdi.gui import icons, theme
 
 _ROLE_OP = Qt.ItemDataRole.UserRole
 _TIPOS = {"gray": "cinza", "rgb": "RGB"}
+
+
+class _GrupoDelegate(QStyledItemDelegate):
+    """Desenha, à direita de cada grupo, uma seta (aberto ⌄ / fechado ›) e, se fechado, quantos processos ele tem."""
+
+    def __init__(self, tree: QTreeWidget) -> None:
+        super().__init__(tree)
+        self._tree = tree
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        super().paint(painter, option, index)
+        if index.parent().isValid():
+            return
+        aberto = self._tree.isExpanded(index)
+        r = option.rect
+        seta = icons.pixmap("chevron-down" if aberto else "chevron-right", theme.FG_MUTED, 14)
+        painter.drawPixmap(r.right() - 22, r.center().y() - 7, seta)
+        if not aberto:
+            n = self._tree.model().rowCount(index)
+            painter.save()
+            f = painter.font()
+            f.setPixelSize(11)
+            painter.setFont(f)
+            painter.setPen(QColor(theme.FG_DIM))
+            painter.drawText(QRect(r.right() - 64, r.top(), 36, r.height()),
+                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(n))
+            painter.restore()
 
 
 class OperationList(QWidget):
@@ -27,52 +56,82 @@ class OperationList(QWidget):
             parent: Widget pai, opcional.
         """
         super().__init__(parent)
-        self.setObjectName("LeftBar")
+        self.setObjectName("Panel")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._ops = ops
         self._kind: str | None = None
 
-        titulo = QLabel("PROCESSOS")
-        titulo.setObjectName("SideTitle")
+        titulo = QLabel("Processos")
+        titulo.setObjectName("PanelTitle")
+        self._contagem = QLabel(str(len(ops)))
+        self._contagem.setObjectName("ChipMuted")
+        topo = QHBoxLayout()
+        topo.setContentsMargins(0, 0, 0, 0)
+        topo.addWidget(titulo)
+        topo.addStretch(1)
+        topo.addWidget(self._contagem)
+
         self._busca = QLineEdit()
         self._busca.setPlaceholderText("Buscar processo…")
         self._busca.setClearButtonEnabled(True)
+        self._busca.addAction(icons.icon("search", theme.FG_MUTED, 14), QLineEdit.ActionPosition.LeadingPosition)
         self._busca.textChanged.connect(self._filtrar)
 
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
-        self._tree.setIndentation(12)
-        self._tree.setRootIsDecorated(True)
+        self._tree.setIndentation(18)  # os processos ficam alinhados depois do ícone do grupo
+        self._tree.setRootIsDecorated(False)
+        self._tree.setIconSize(QSize(15, 15))
         self._tree.setAnimated(True)
+        self._tree.setVerticalScrollMode(QTreeWidget.ScrollMode.ScrollPerPixel)
+        self._tree.setItemDelegate(_GrupoDelegate(self._tree))
         self._tree.currentItemChanged.connect(self._ao_mudar)
+        self._tree.itemClicked.connect(self._clicou)
 
         self._items: dict[str, QTreeWidgetItem] = {}
         grupos: dict[str, QTreeWidgetItem] = {}
         for op in ops:
             grupo = grupos.get(op.category)
             if grupo is None:
-                grupo = QTreeWidgetItem(self._tree, [op.category])
+                grupo = QTreeWidgetItem(self._tree, [op.category.upper()])
                 grupo.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                grupo.setIcon(0, icons.icon(op.category, theme.FG_MUTED, 15))
                 f = grupo.font(0)
-                f.setBold(True)
+                f.setWeight(f.Weight.DemiBold)
+                f.setPixelSize(11)
+                f.setLetterSpacing(f.SpacingType.AbsoluteSpacing, 0.6)
                 grupo.setFont(0, f)
+                grupo.setForeground(0, QBrush(QColor(theme.FG_MUTED)))
+                grupo.setSizeHint(0, QSize(0, 34))
                 grupos[op.category] = grupo
             item = QTreeWidgetItem(grupo, [op.name])
             item.setData(0, _ROLE_OP, op.id)
+            item.setSizeHint(0, QSize(0, 30))
             self._items[op.id] = item
         self._grupos = grupos
         self._tree.expandAll()
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-        lay.addWidget(titulo)
-        busca_box = QWidget()
-        bl = QVBoxLayout(busca_box)
-        bl.setContentsMargins(10, 2, 10, 8)
-        bl.addWidget(self._busca)
-        lay.addWidget(busca_box)
+        self._lay = lay
+        lay.setContentsMargins(10, 12, 8, 8)
+        lay.setSpacing(10)
+        lay.addLayout(topo)
+        lay.addWidget(self._busca)
         lay.addWidget(self._tree, 1)
         self.set_image_kind(None)
+
+    def set_header(self, w: QWidget) -> None:
+        """Coloca ``w`` no topo do painel, acima do título "Processos" (usado para a marca do app)."""
+        divisor = QFrame()
+        divisor.setObjectName("Divider")
+        self._lay.insertWidget(0, w)
+        self._lay.insertSpacing(1, 4)
+        self._lay.insertWidget(2, divisor)
+        self._lay.insertSpacing(3, 2)
+
+    def _clicou(self, item: QTreeWidgetItem, _col: int) -> None:
+        if item.parent() is None:  # clique no grupo recolhe ou expande
+            item.setExpanded(not item.isExpanded())
 
     def _op(self, item: QTreeWidgetItem | None) -> Operation | None:
         if item is None:
@@ -121,6 +180,8 @@ class OperationList(QWidget):
             item.setDisabled(not ok)
             tipos = " e ".join(_TIPOS[k] for k in ("gray", "rgb") if k in op.supports)
             item.setToolTip(0, f"{op.name}\nAceita imagens {tipos}" + ("" if ok else " (indisponível para esta imagem)"))
+        n = len(self._ops) if kind is None else sum(kind in op.supports for op in self._ops)
+        self._contagem.setText(f"{n}" if kind is None else f"{n} de {len(self._ops)}")
         atual = self._tree.currentItem()
         if atual is not None and atual.isDisabled():
             self._tree.setCurrentItem(None)
@@ -132,6 +193,8 @@ class OperationList(QWidget):
             for i in range(grupo.childCount()):
                 filho = grupo.child(i)
                 mostra = not texto or texto in filho.text(0).lower() or texto in grupo.text(0).lower()
+                if mostra and texto:
+                    grupo.setExpanded(True)
                 filho.setHidden(not mostra)
                 visiveis += mostra
             grupo.setHidden(visiveis == 0)
