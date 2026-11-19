@@ -205,7 +205,11 @@ class ParamControl(QWidget):
         return b.text() if b is not None else None
 
     def set_value(self, v) -> None:
-        """Define o valor (emite ``changed`` se mudar)."""
+        """Define o valor (emite ``changed`` se mudar).
+
+        Args:
+            v: Novo valor, no tipo do parâmetro.
+        """
         if self._spin is not None:
             self._spin.setValue(v)
             self._spin_mudou(self._spin.value())  # sincroniza o slider mesmo sem mudança
@@ -374,7 +378,11 @@ class ParamPanel(QWidget):
         return self._op
 
     def set_operation(self, op: Operation | None) -> None:
-        """Recria os controles para ``op`` (lembrando os últimos valores usados nela)."""
+        """Recria os controles para ``op`` (lembrando os últimos valores usados nela).
+
+        Args:
+            op: Operação a exibir, ou ``None`` para limpar o painel.
+        """
         if self._op is not None:
             self._memoria[self._op.id] = self.params()
         self._op = op
@@ -442,7 +450,12 @@ class ParamPanel(QWidget):
         self._btn_original.setEnabled(can_undo)
 
     def set_status(self, texto: str, tipo: str = "Muted") -> None:
-        """Mensagem curta abaixo das ações (``tipo``: ``"Muted"``, ``"Error"`` ou ``"Warning"``)."""
+        """Mensagem curta abaixo das ações.
+
+        Args:
+            texto: Mensagem a exibir (vazio esconde).
+            tipo: Estilo: ``"Muted"``, ``"Error"`` ou ``"Warning"``.
+        """
         self._status.setObjectName(tipo)
         self._status.style().unpolish(self._status)  # reaplica o estilo após trocar o objectName
         self._status.style().polish(self._status)
@@ -450,7 +463,11 @@ class ParamPanel(QWidget):
         self._status.setVisible(bool(texto))
 
     def set_info(self, info: dict[str, str] | None) -> None:
-        """Mostra as métricas de ``Result.info`` como pares chave e valor."""
+        """Mostra as métricas de ``Result.info`` como pares chave e valor.
+
+        Args:
+            info: Métricas em texto, ou ``None`` para limpar.
+        """
         _limpar(self._info)
         self._info_dict = dict(info or {})
         if not info:
@@ -470,7 +487,11 @@ class ParamPanel(QWidget):
         return "\n".join(f"{k}: {v}" for k, v in self._info_dict.items())
 
     def set_history(self, passos: list[str]) -> None:
-        """Mostra os processos já aplicados na aba, em ordem."""
+        """Mostra os processos já aplicados na aba, em ordem.
+
+        Args:
+            passos: Descrições dos processos aplicados.
+        """
         _limpar(self._hist)
         if not passos:
             self._hist.addWidget(_label("Imagem original, nenhum processo aplicado.", "Muted"))

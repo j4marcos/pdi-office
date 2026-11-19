@@ -1,3 +1,5 @@
+"""Testes da interface: conversão para QImage, controles de parâmetro, abas, prévia, aplicar, desfazer, exportar e soltar arquivos (`gui/`)."""
+
 import numpy as np
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl

@@ -147,13 +147,24 @@ class OperationList(QWidget):
         return self._op(self._tree.currentItem())
 
     def select(self, op_id: str) -> None:
-        """Seleciona o processo pelo ``id``."""
+        """Seleciona o processo pelo ``id``.
+
+        Args:
+            op_id: Identificador da operação.
+        """
         item = self._items.get(op_id)
         if item is not None and not item.isDisabled():
             self._tree.setCurrentItem(item)
 
     def is_enabled(self, op_id: str) -> bool:
-        """Diz se o processo está habilitado para a imagem atual."""
+        """Diz se o processo está habilitado para a imagem atual.
+
+        Args:
+            op_id: Identificador da operação.
+
+        Returns:
+            ``True`` se o tipo da imagem da aba ativa está em ``supports``.
+        """
         return not self._items[op_id].isDisabled()
 
     def set_image_kind(self, kind: str | None) -> None:
