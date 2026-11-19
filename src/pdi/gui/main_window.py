@@ -56,7 +56,15 @@ def _tamanho(n: int) -> str:
 
 
 def step_label(op: Operation, params: dict) -> str:
-    """Descrição de um processo aplicado: ``"Mediana (ksize=5)"``."""
+    """Descrição de um processo aplicado, por exemplo ``"Mediana (ksize=5)"``.
+
+    Args:
+        op: Operação aplicada.
+        params: Parâmetros usados.
+
+    Returns:
+        Nome da operação seguido dos parâmetros entre parênteses.
+    """
     if not params:
         return op.name
     partes = ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in params.items())
@@ -332,7 +340,11 @@ class MainWindow(QMainWindow):
         return abertas
 
     def close_tab(self, i: int) -> None:
-        """Fecha a aba ``i`` (pede confirmação se houver processos aplicados não exportados)."""
+        """Fecha a aba ``i`` (pede confirmação se houver processos aplicados não exportados).
+
+        Args:
+            i: Índice da aba.
+        """
         if i < 0:
             return
         w = self.tabs.widget(i)
