@@ -4,7 +4,7 @@ Plano de trabalho da equipe (arquitetura detalhada, operações, divisão de tar
 
 ## Cobertura da especificação
 
-Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem de trabalho ainda aberto (acabamento da interface, #4).
+Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; todas as linhas estão implementadas; resta o ensaio da avaliação.
 
 ### Requisitos gerais
 
@@ -15,7 +15,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 | Desabilitar operações não aplicáveis ao tipo da imagem | Implementado: `gui/operation_list.py` desabilita pelo `supports` da imagem da aba ativa |
 | Ver original, resultado(s) e informações extras ao mesmo tempo | Implementado: imagem e prévia lado a lado com zoom sincronizado (`image_tab.py`, `image_view.py`), saídas e gráficos em abas (`plot_view.py`), `Result.info` na barra direita |
 | Salvar resultado em novo `.png` | Implementado: botão "Exportar PNG…" (Ctrl+S) |
-| Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows; falta testar em máquina limpa com a interface (#11) |
+| Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows (`--smoke-test` monta a janela sem tela); testados também em Ubuntu e Debian limpos (Docker, README) e em Windows real (#11) |
 | Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; o tempo de execução entra em `Result.info` pelo `worker.py`. As demais operações ainda não têm métrica |
 
 ### Requisitos específicos
@@ -36,7 +36,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 ### Pontos de atenção
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
-- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje as 23 estão na `main`; falta só a interface.
+- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje as 23 estão na `main`, com a interface.
 - **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Medido de novo com a intensidade completa: limiarização, equalização e fatiamento levam ≤ 0,01 s.
 
 ## Stack e armadilhas do OpenCV

@@ -164,7 +164,11 @@ class ImageTab(QWidget):
 
     # --- prévia --------------------------------------------------------------------------------
     def set_busy(self, nome: str) -> None:
-        """Indica que a prévia de ``nome`` está sendo calculada."""
+        """Indica que a prévia de ``nome`` está sendo calculada.
+
+        Args:
+            nome: Nome do processo em execução.
+        """
         self._hdr_dir.setText("PRÉVIA · PROCESSANDO…")
 
     def set_result(self, op_id: str, nome: str, params: dict, result: Result) -> None:
@@ -197,7 +201,11 @@ class ImageTab(QWidget):
         self._mostrar_resultado(alvo)
 
     def clear_result(self, mensagem: str | None = None) -> None:
-        """Remove a prévia (por exemplo, ao trocar de processo ou depois de um erro)."""
+        """Remove a prévia (por exemplo, ao trocar de processo ou depois de um erro).
+
+        Args:
+            mensagem: Texto opcional a exibir no lugar da prévia (o motivo da remoção).
+        """
         self.result, self.result_op_id, self.result_params = None, None, None
         self._hdr_dir.setText("PRÉVIA")
         self._abas_res.hide()

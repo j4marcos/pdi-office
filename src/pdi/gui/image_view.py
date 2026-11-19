@@ -32,7 +32,16 @@ def to_qimage(img: np.ndarray) -> QImage:
 
 
 def pixel_text(img: np.ndarray, x: int, y: int) -> str:
-    """Texto do valor do pixel (x, y) para a barra de status: ``"128"`` ou ``"R 12 G 34 B 56"``."""
+    """Texto do valor do pixel (x, y) para a barra de status.
+
+    Args:
+        img: Imagem uint8, (H, W) ou (H, W, 3).
+        x: Coluna do pixel.
+        y: Linha do pixel.
+
+    Returns:
+        ``"128"`` em cinza ou ``"R 12  G 34  B 56"`` em RGB.
+    """
     v = img[y, x]
     if img.ndim == 2:
         return str(int(v))
@@ -109,12 +118,20 @@ class ImageView(QGraphicsView):
         self.centerOn(rect.center())
 
     def set_zoom(self, z: float) -> None:
-        """Define o zoom absoluto (sai do modo "ajustar")."""
+        """Define o zoom absoluto (sai do modo "ajustar").
+
+        Args:
+            z: Fator de zoom (1.0 = tamanho real).
+        """
         self._fit = False
         self._apply_zoom(z)
 
     def zoom_by(self, fator: float) -> None:
-        """Multiplica o zoom atual por ``fator``."""
+        """Multiplica o zoom atual por ``fator``.
+
+        Args:
+            fator: Multiplicador (maior que 1 aproxima, menor que 1 afasta).
+        """
         self.set_zoom(self.zoom() * fator)
 
     def _apply_zoom(self, z: float) -> None:
@@ -125,7 +142,11 @@ class ImageView(QGraphicsView):
 
     # --- sincronização entre original e prévia --------------------------------------------------
     def link(self, other: "ImageView") -> None:
-        """Sincroniza zoom e posição com outro visualizador (nos dois sentidos)."""
+        """Sincroniza zoom e posição com outro visualizador (nos dois sentidos).
+
+        Args:
+            other: O outro ``ImageView`` a acompanhar.
+        """
         self._partner, other._partner = other, self
 
     def sync_partner(self) -> None:

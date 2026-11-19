@@ -88,7 +88,11 @@ class WelcomePage(QWidget):
         lay.addStretch(1)
 
     def set_drag_active(self, ativo: bool) -> None:
-        """Destaca a área de soltar enquanto há arquivos sendo arrastados sobre a janela."""
+        """Destaca a área de soltar enquanto há arquivos sendo arrastados sobre a janela.
+
+        Args:
+            ativo: ``True`` enquanto o arraste está sobre a janela.
+        """
         self.drop.setProperty("active", "true" if ativo else "false")
         self.drop.style().unpolish(self.drop)
         self.drop.style().polish(self.drop)

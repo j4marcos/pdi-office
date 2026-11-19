@@ -14,11 +14,11 @@ A janela (PySide6) está pronta e usa todas as operações registradas. Hoje o r
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência, limiarização, equalização de histograma, fatiamento por intensidade | Nada em `ops/`: as 23 operações estão prontas |
+| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência, limiarização, equalização de histograma, fatiamento por intensidade | Nada: as 23 operações e a janela estão prontas |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
-Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: acabamento da interface (#4, #3) e documentação (#12).
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: documentação (#12) e o ensaio da avaliação.
 
 ## Quick Start
 
@@ -110,7 +110,7 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 | Biblioteca | Versão mín. | Uso |
 |---|---|---|
 | Python | 3.11 | Linguagem (CI testa 3.11, 3.12 e 3.13) |
-| PySide6 | 6.6 | Interface gráfica |
+| PySide6 | 6.6 | Interface gráfica (no Python 3.11 a 6.12.0 fica de fora: aborta ao disparar um `QTimer`) |
 | opencv-python | 4.9 | Filtros espaciais, Sobel, Laplaciano, HSV, leitura e escrita de PNG |
 | NumPy | 1.26 | Mediana adaptativa, ruídos, operações pontuais e de frequência |
 | Matplotlib | 3.8 | Histogramas, curvas e espectros na prévia |
@@ -118,7 +118,7 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 
 ### CI
 
-O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py`) em Linux e Windows. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
+O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py --smoke-test`, janela sem tela) em Linux e Windows. No Linux o job instala antes as bibliotecas do Qt (libEGL e outras) da lista acima. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
 
 ## Usage
 
