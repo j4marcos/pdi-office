@@ -12,7 +12,7 @@ As dependências e suas versões mínimas ficam só em `pyproject.toml` (seção
 
 ## Integração contínua
 
-Todo pull request roda `pytest` (Python 3.11 a 3.13 no Linux e 3.12 no Windows) e testa o lançador `run.sh`/`run.bat` via GitHub Actions. O PR só deve ser mergeado com o CI verde. Para criar um release, publique uma tag `vX.Y.Z` (ver `.github/workflows/release.yml`); lembre de atualizar `version` em `pyproject.toml` antes.
+Todo pull request roda `pytest` (Python 3.11 a 3.13 no Linux e 3.12 no Windows) e testa o lançador `run.sh`/`run.bat` via GitHub Actions; o CI também gera o executável (PyInstaller) nos dois sistemas. O release anexa os executáveis. O PR só deve ser mergeado com o CI verde. Para criar um release, publique uma tag `vX.Y.Z` (ver `.github/workflows/release.yml`); lembre de atualizar `version` em `pyproject.toml` antes.
 
 ## Documentation Conventions
 

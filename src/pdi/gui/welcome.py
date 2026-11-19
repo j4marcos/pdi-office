@@ -1,5 +1,6 @@
 """Aba nova: botão para buscar arquivos e área para soltar PNGs arrastados."""
 
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -7,7 +8,9 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushBut
 
 from pdi.gui import icons, theme
 
-SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+# Empacotado (PyInstaller), as amostras vão em ``<pasta do executável>/samples`` (--add-data).
+_RAIZ = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[3]
+SAMPLES = _RAIZ / "samples"
 
 ATALHOS = [
     ("Ctrl O", "Abrir arquivos"),

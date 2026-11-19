@@ -9,10 +9,19 @@ from pathlib import Path
 import pdi.ops
 
 
+# No executável (PyInstaller) os módulos ficam dentro do pacote e ``pkgutil`` não os lista;
+# ``tests/test_gui.py`` confere que esta lista é igual aos arquivos de ``ops/``.
+MODULOS_OPS = ("color", "frequency", "intensity", "noise", "restoration", "spatial")
+
+
 def load_operations() -> None:
     """Importa todos os módulos de ``pdi.ops`` (o import registra as operações no ``registry``)."""
-    for mod in pkgutil.iter_modules(pdi.ops.__path__):
-        importlib.import_module(f"pdi.ops.{mod.name}")
+    if getattr(sys, "frozen", False):
+        nomes = MODULOS_OPS
+    else:
+        nomes = [m.name for m in pkgutil.iter_modules(pdi.ops.__path__)]
+    for nome in nomes:
+        importlib.import_module(f"pdi.ops.{nome}")
 
 
 def run(argv: list[str]) -> int:

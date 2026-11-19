@@ -1,13 +1,16 @@
 """Testes da interface: conversão para QImage, controles de parâmetro, abas, prévia, aplicar, desfazer, exportar e soltar arquivos (`gui/`)."""
 
+import pkgutil
+
 import numpy as np
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
 
+import pdi.ops
 from pdi.core import image_io, registry
 from pdi.core.types import Param
-from pdi.gui.app import load_operations
+from pdi.gui.app import MODULOS_OPS, load_operations
 from pdi.gui.image_view import pixel_text, to_qimage
 from pdi.gui.main_window import MainWindow, step_label
 from pdi.gui.param_panel import ParamControl
@@ -147,3 +150,7 @@ def test_step_label_formata_floats():
     op = registry.get("power")
     assert step_label(op, {"c": 1.0, "gamma": 0.4}) == "Transformação de potência (c=1, gamma=0.4)"
     assert step_label(registry.get("rgb_decomp"), {}) == "Decomposição RGB"
+
+
+def test_lista_de_modulos_do_executavel_cobre_ops():
+    assert set(MODULOS_OPS) == {m.name for m in pkgutil.iter_modules(pdi.ops.__path__)}
