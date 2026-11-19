@@ -41,7 +41,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 
 ## Stack e armadilhas do OpenCV
 
-Versões mínimas em `pyproject.toml` (fonte única); tabela no README. PyInstaller (executável para a apresentação) segue opcional e fora das dependências: ver issue #11.
+Versões mínimas em `pyproject.toml` (fonte única); tabela no README. O executável (PyInstaller, `scripts/build_exe.py`) é gerado no CI e anexado a cada release; o PyInstaller fica fora das dependências do projeto (instalado só no build).
 
 **Regra de uso:** OpenCV onde já existe a operação pronta (filtros espaciais, Sobel, Laplaciano, HSV, equalização). NumPy onde não existe (filtros Gauss/Butterworth na frequência, mediana adaptativa, ruídos, transformações log e potência).
 

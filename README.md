@@ -22,6 +22,12 @@ Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde 
 
 ## Quick Start
 
+### Executável (sem instalar Python)
+
+A cada release, a página de [Releases](https://github.com/j4marcos/pdi-office/releases) traz `pdi-office-linux` e `pdi-office-windows.exe`: baixe e abra. No Linux, dê permissão (`chmod +x pdi-office-linux`) e tenha as bibliotecas do Qt da seção abaixo. O arquivo é grande (~190 MB, inclui Qt, OpenCV e NumPy) e a primeira abertura leva alguns segundos. Para gerar o seu: `pip install -r requirements.txt pyinstaller && python scripts/build_exe.py` (resultado em `dist/`).
+
+### Pelo código-fonte
+
 Pré-requisito: Python 3.11 ou superior.
 
 ```bash
@@ -34,7 +40,7 @@ O script (`scripts/bootstrap.py`) cria o ambiente virtual `.venv`, instala as de
 Arquivos passados na linha de comando abrem direto em abas: `./run.sh imagem.png outra.png`. Para conferir a instalação sem abrir a janela (é o que o CI faz), `./run.sh --smoke-test` monta a interface sem tela, roda a mediana na imagem de exemplo e imprime:
 
 ```
-PDI OK: numpy 2.5.5 | opencv 5.1.0 | 20 processos
+PDI OK: numpy 2.5.5 | opencv 5.1.0 | 23 processos
 ```
 
 ### Linux (Debian/Ubuntu)
@@ -64,7 +70,7 @@ pdi-office/
 │   └── projeto.pdf
 ├── samples/       # imagens PNG para teste
 │   └── TESTE_FORMAS.png
-├── scripts/       # bootstrap.py (lançador) e benchmark.py
+├── scripts/       # bootstrap.py (lançador), build_exe.py (executável) e benchmark.py
 │   ├── benchmark.py
 │   └── bootstrap.py
 ├── src/           # source code
@@ -118,7 +124,7 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 
 ### CI
 
-O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py --smoke-test`, janela sem tela) em Linux e Windows. No Linux o job instala antes as bibliotecas do Qt (libEGL e outras) da lista acima. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
+O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, o lançador (`scripts/bootstrap.py --smoke-test`, janela sem tela) e o build do executável (`scripts/build_exe.py`, também com `--smoke-test`) em Linux e Windows. No Linux o job instala antes as bibliotecas do Qt (libEGL e outras) da lista acima. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel), constrói os executáveis de Linux e Windows e anexa tudo ao release. O Dependabot propõe atualização mensal de dependências e actions.
 
 ## Usage
 
