@@ -30,6 +30,10 @@ def run(argv: list[str]) -> int:
     if smoke:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+    # Aviso inofensivo do Qt no Wayland ao trocar o foco de campos de texto; só polui o terminal.
+    regras = os.environ.get("QT_LOGGING_RULES", "")
+    os.environ["QT_LOGGING_RULES"] = ";".join(filter(None, [regras, "qt.qpa.wayland.textinput=false"]))
+
     from PySide6.QtWidgets import QApplication
 
     from pdi.gui import theme
@@ -39,6 +43,7 @@ def run(argv: list[str]) -> int:
     app = QApplication.instance() or QApplication([sys.argv[0], *[a for a in argv if a.startswith("-")]])
     app.setApplicationName(APP_NAME)
     app.setStyle("Fusion")
+    theme.apply_font(app)
     app.setStyleSheet(theme.STYLESHEET)
 
     win = MainWindow()

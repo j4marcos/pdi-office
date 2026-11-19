@@ -2,10 +2,12 @@
 
 import numpy as np
 from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QImage, QPainter, QPixmap, QTransform
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap, QTransform
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsScene, QGraphicsView
 
 ZOOM_MIN, ZOOM_MAX, ZOOM_PASSO = 0.02, 64.0, 1.25
+GRADE = 18                          # espaçamento dos pontos do fundo, em pixels de tela
+COR_PONTO = QColor(255, 255, 255, 16)
 
 
 def to_qimage(img: np.ndarray) -> QImage:
@@ -68,6 +70,8 @@ class ImageView(QGraphicsView):
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
         self.setMouseTracking(True)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)  # fundo fixo na tela
+        self.viewport().setAutoFillBackground(False)
         self.horizontalScrollBar().valueChanged.connect(self._push_scroll)
         self.verticalScrollBar().valueChanged.connect(self._push_scroll)
 
@@ -152,6 +156,19 @@ class ImageView(QGraphicsView):
         p.horizontalScrollBar().setValue(self.horizontalScrollBar().value())
         p.verticalScrollBar().setValue(self.verticalScrollBar().value())
         p._syncing = False
+
+    def drawBackground(self, painter: QPainter, rect) -> None:  # noqa: N802 (nome do Qt)
+        """Grade de pontos discreta, fixa na tela (não acompanha o zoom)."""
+        painter.save()
+        painter.resetTransform()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(COR_PONTO)
+        r = self.viewport().rect()
+        for x in range(GRADE // 2, r.width(), GRADE):
+            for y in range(GRADE // 2, r.height(), GRADE):
+                painter.drawEllipse(QPointF(x, y), 1.0, 1.0)
+        painter.restore()
 
     # --- eventos --------------------------------------------------------------------------------
     def wheelEvent(self, event) -> None:  # noqa: N802 (nome do Qt)

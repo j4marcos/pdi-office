@@ -83,7 +83,7 @@ def test_previa_aplicar_desfazer_exportar(win, pngs, tmp_path):
     tab = win.current_tab()
     esperado = registry.get("median").run(tab.original, **win.panel.params()).images[0][1]
     assert np.array_equal(tab.preview_image()[1], esperado)
-    assert "Tempo de execução" in win.panel._info.text()
+    assert "Tempo de execução" in win.panel.info_text()
 
     win.apply()
     assert np.array_equal(tab.current, esperado) and len(tab.steps) == 1
