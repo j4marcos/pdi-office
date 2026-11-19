@@ -10,15 +10,15 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e 20 das 23 operações previstas, todas testadas:
+A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e as 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Interface (PySide6: janela, painel de parâmetros, visualização), limiarização, equalização, fatiamento |
+| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência, limiarização, equalização de histograma, fatiamento por intensidade | Interface (PySide6: janela, painel de parâmetros, visualização) |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
-Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: interface e E/S de PNG (#4, #3), operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: interface (#4, #3) e documentação (#12).
 
 ## Quick Start
 
