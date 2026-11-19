@@ -10,15 +10,15 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e 20 das 23 operações previstas, todas testadas:
+A janela (PySide6) está pronta e usa todas as operações registradas. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano, a interface e 20 das 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Interface (PySide6: janela, painel de parâmetros, visualização), limiarização, equalização, fatiamento |
+| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Limiarização, equalização, fatiamento |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
-Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: interface e E/S de PNG (#4, #3), operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
 
 ## Quick Start
 
@@ -31,10 +31,10 @@ Pré-requisito: Python 3.11 ou superior.
 
 O script (`scripts/bootstrap.py`) cria o ambiente virtual `.venv`, instala as dependências e executa `python -m pdi`. Nas execuções seguintes ele só reinstala se `pyproject.toml` ou `requirements.txt` mudaram, então abre em menos de um segundo. Para só preparar o ambiente, sem abrir o app: `./run.sh --setup-only`.
 
-Enquanto a interface não existe, o programa só imprime as versões do NumPy e do OpenCV para confirmar que a instalação funcionou:
+Arquivos passados na linha de comando abrem direto em abas: `./run.sh imagem.png outra.png`. Para conferir a instalação sem abrir a janela (é o que o CI faz), `./run.sh --smoke-test` monta a interface sem tela, roda a mediana na imagem de exemplo e imprime:
 
 ```
-PDI OK: numpy 2.5.5 | opencv 5.1.0
+PDI OK: numpy 2.5.5 | opencv 5.1.0 | 20 processos
 ```
 
 ### Linux (Debian/Ubuntu)
@@ -70,7 +70,7 @@ projeto-DPI/
 ├── src/           # source code
 │   └── pdi/
 │       ├── core/  # contrato compartilhado (Operation, registro, utilitários)
-│       ├── gui/   # interface PySide6 (a implementar)
+│       ├── gui/   # interface PySide6
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
 ├── tests/         # test suite
@@ -96,6 +96,8 @@ projeto-DPI/
 - `core/utils.py`: `to_uint8` e `per_channel` (aplica uma função canal a canal em RGB).
 - `core/image_io.py`: `load_image` (cinza ou RGB `uint8`, com avisos para 16 bits, alfa e paleta) e `save_image` (`.png`).
 - `gui/worker.py`: `OperationWorker` (QThread) roda uma operação, mede o tempo e emite `succeeded` ou `failed`.
+- `gui/main_window.py`: janela (barras de topo e status, abas, prévia em segundo plano, aplicar, desfazer, exportar, arrastar e soltar). As partes ficam em `operation_list.py` (barra esquerda), `param_panel.py` (barra direita, controles gerados dos `Param`), `image_tab.py` (aba: atual × prévia), `image_view.py` (zoom e arrasto sincronizados), `plot_view.py` (gráficos de `Result.plots`), `welcome.py` (aba nova) e `theme.py`.
+- `gui/app.py`: importa todos os módulos de `ops/` (cada operação nova aparece na lista sem mexer na interface), aplica o tema e abre a janela.
 - `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (só log e potência por enquanto) prontos.
 
 ## Main Tools & Stack
@@ -105,10 +107,10 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 | Biblioteca | Versão mín. | Uso |
 |---|---|---|
 | Python | 3.11 | Linguagem (CI testa 3.11, 3.12 e 3.13) |
-| PySide6 | 6.6 | Interface gráfica (ainda não usada no código) |
+| PySide6 | 6.6 | Interface gráfica |
 | opencv-python | 4.9 | Filtros espaciais, Sobel, Laplaciano, HSV, leitura e escrita de PNG |
 | NumPy | 1.26 | Mediana adaptativa, ruídos, operações pontuais e de frequência |
-| Matplotlib | 3.8 | Histogramas e espectros na interface (ainda não usada no código) |
+| Matplotlib | 3.8 | Histogramas, curvas e espectros na prévia |
 | pytest | 8 | Testes (extra `dev`) |
 
 ### CI
@@ -116,6 +118,18 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py`) em Linux e Windows. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
 
 ## Usage
+
+### Interface
+
+Layout no estilo do VS Code:
+
+- **Barra de topo**: nome do app, menus (Arquivo, Editar, Exibir), arquivo da aba ativa e total de processos.
+- **Barra esquerda**: processos agrupados por categoria, com busca. Os que não valem para o tipo da imagem aberta (cinza ou RGB) ficam desabilitados.
+- **Centro**: uma aba por arquivo. À esquerda a imagem de trabalho (a original, ou o resultado dos processos já aplicados); à direita a prévia do processo selecionado. Quando o processo gera mais de uma saída (canais R, G, B; espectro e máscara; curva) elas aparecem como abas acima da prévia. Roda do mouse aproxima, arrastar move, duplo clique ajusta; os dois lados andam juntos. A aba nova (`+` ou Ctrl+T) tem o botão "Abrir arquivos…", e arquivos `.png` arrastados para qualquer ponto da janela abrem em abas.
+- **Barra direita**: parâmetros gerados a partir dos `Param` (slider + campo), prévia automática (ou manual), **Aplicar** (a prévia vira a imagem de trabalho, permitindo encadear processos), **Exportar PNG**, **Desfazer**, **Original**, métricas de `Result.info` e histórico da aba.
+- **Barra de status**: tipo (cinza 8 bits / RGB 24 bits), dimensões, arquivo e tamanho, avisos da leitura, valor do pixel sob o cursor, tempo da última execução e zoom.
+
+Atalhos: Ctrl+O abrir, Ctrl+T nova aba, Ctrl+S exportar, Ctrl+Enter aplicar, Ctrl+Z desfazer, Ctrl+W fechar aba, Ctrl+B / Ctrl+Alt+B mostrar ou esconder as barras laterais, Ctrl+0 ajustar, Ctrl+1 100%.
 
 ### Tests
 
@@ -128,7 +142,7 @@ Depois do `./run.sh` (ou `./run.sh --setup-only`) o `.venv` já existe com o pro
 
 ### Aplicar uma operação por código
 
-Enquanto não há interface, as operações podem ser chamadas direto. A entrada é um `ndarray` `uint8` e a saída é um `Result`:
+Sem a interface, as operações podem ser chamadas direto. A entrada é um `ndarray` `uint8` e a saída é um `Result`:
 
 ```python
 import cv2, numpy as np

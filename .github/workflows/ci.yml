@@ -45,12 +45,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      # --smoke-test monta a janela sem tela (Qt offscreen), roda um processo e sai.
       - name: run.sh (cria o venv, instala e abre o app)
         if: runner.os != 'Windows'
-        run: ./run.sh
+        run: ./run.sh --smoke-test
       - name: run.bat (cria o venv, instala e abre o app)
         if: runner.os == 'Windows'
-        run: .\run.bat
+        run: .\run.bat --smoke-test
         shell: cmd
       - name: Segunda execução reaproveita o ambiente
-        run: python scripts/bootstrap.py
+        run: python scripts/bootstrap.py --smoke-test

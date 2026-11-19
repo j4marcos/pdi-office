@@ -1,0 +1,276 @@
+"""Aba de arquivo: imagem de trabalho à esquerda e prévia do processo à direita."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QSplitter, QStackedWidget, QTabBar, QVBoxLayout, QWidget
+
+from pdi.core.types import Result
+from pdi.core.utils import image_kind
+from pdi.gui.image_view import ImageView
+
+
+HEADER_H = 30
+
+
+def _cabecalho(rotulo: QLabel, extra: QWidget | None = None) -> QWidget:
+    """Faixa de altura fixa acima de cada painel (mesma altura nos dois, para as imagens alinharem)."""
+    w = QWidget()
+    w.setObjectName("PaneHeaderRow")
+    w.setFixedHeight(HEADER_H)
+    lay = QHBoxLayout(w)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(0)
+    lay.addWidget(rotulo)
+    if extra is not None:
+        lay.addWidget(extra, 1, Qt.AlignmentFlag.AlignBottom)
+    lay.addStretch(0 if extra is not None else 1)
+    return w
+
+
+@dataclass
+class Step:
+    """Processo aplicado na aba: descrição e imagem resultante."""
+
+    label: str
+    image: np.ndarray
+
+
+class ImageTab(QWidget):
+    """Documento aberto: arquivo, histórico de processos aplicados e prévia lado a lado.
+
+    A imagem "de trabalho" é a original do arquivo depois dos processos aplicados; a prévia
+    mostra o processo selecionado rodando sobre ela. Os dois painéis têm zoom sincronizado.
+
+    Signals:
+        zoomChanged(float): Zoom do painel principal.
+        pixelHovered(str): Texto do pixel sob o cursor (vazio fora da imagem).
+        previewSelectionChanged(): O usuário trocou a imagem exibida na prévia.
+    """
+
+    zoomChanged = Signal(float)
+    pixelHovered = Signal(str)
+    previewSelectionChanged = Signal()
+
+    def __init__(self, path: Path, img: np.ndarray, warnings: list[str] | None = None, parent=None) -> None:
+        """Cria a aba.
+
+        Args:
+            path: Arquivo de origem.
+            img: Imagem carregada (``uint8`` cinza ou RGB).
+            warnings: Avisos da leitura (conversões feitas em ``load_image``).
+            parent: Widget pai, opcional.
+        """
+        super().__init__(parent)
+        self.path = Path(path)
+        self.original = img
+        self.warnings = warnings or []
+        self.steps: list[Step] = []
+        self.result: Result | None = None
+        self.result_op_id: str | None = None   # operação que gerou ``result``
+        self.result_params: dict | None = None
+        self.file_size = self.path.stat().st_size if self.path.exists() else 0
+
+        self._hdr_esq = QLabel()
+        self._hdr_esq.setObjectName("PaneHeader")
+        self.left = ImageView()
+
+        self._hdr_dir = QLabel("PRÉVIA")
+        self._hdr_dir.setObjectName("PaneHeader")
+        self._abas_res = QTabBar()
+        self._abas_res.setObjectName("ResultTabs")
+        self._abas_res.setDrawBase(False)
+        self._abas_res.setExpanding(False)
+        self._abas_res.setElideMode(Qt.TextElideMode.ElideRight)
+        self._abas_res.currentChanged.connect(self._mostrar_resultado)
+        self.right = ImageView()
+        self._plot = None  # PlotView, criado na primeira vez (Matplotlib demora a importar)
+        self._pilha = QStackedWidget()
+        self._pilha.addWidget(self.right)
+        self._vazio = QLabel("Escolha um processo na barra à esquerda para ver a prévia aqui.")
+        self._vazio.setObjectName("Muted")
+        self._vazio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._vazio.setWordWrap(True)
+        self._pilha.addWidget(self._vazio)
+        self._pilha.setCurrentWidget(self._vazio)
+
+        self.left.link(self.right)
+        for v in (self.left, self.right):
+            v.zoomChanged.connect(self.zoomChanged)
+            v.pixelHovered.connect(lambda x, y, t: self.pixelHovered.emit(f"({x}, {y})  {t}" if t else ""))
+
+        esq = QWidget()
+        el = QVBoxLayout(esq)
+        el.setContentsMargins(0, 0, 0, 0)
+        el.setSpacing(0)
+        el.addWidget(_cabecalho(self._hdr_esq))
+        el.addWidget(self.left, 1)
+        dir_ = QWidget()
+        dl = QVBoxLayout(dir_)
+        dl.setContentsMargins(0, 0, 0, 0)
+        dl.setSpacing(0)
+        dl.addWidget(_cabecalho(self._hdr_dir, self._abas_res))
+        dl.addWidget(self._pilha, 1)
+        split = QSplitter(Qt.Orientation.Horizontal)
+        split.addWidget(esq)
+        split.addWidget(dir_)
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 1)
+        split.setStretchFactor(1, 1)
+        self._split = split
+        self._dividido = False
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(split)
+
+        self._abas_res.hide()
+        self._atualizar_esquerda()
+
+    def showEvent(self, ev) -> None:  # noqa: N802 (nome do Qt)
+        super().showEvent(ev)
+        if not self._dividido:  # na primeira exibição, metade para cada painel
+            self._dividido = True
+            meio = max(self._split.width() // 2, 1)
+            self._split.setSizes([meio, meio])
+            self.left.fit()
+
+    # --- imagem de trabalho --------------------------------------------------------------------
+    @property
+    def current(self) -> np.ndarray:
+        """Imagem de trabalho: a original depois dos processos aplicados."""
+        return self.steps[-1].image if self.steps else self.original
+
+    @property
+    def kind(self) -> str:
+        """``"gray"`` ou ``"rgb"`` da imagem de trabalho (a decomposição RGB gera canais cinza)."""
+        return image_kind(self.current)
+
+    @property
+    def modified(self) -> bool:
+        """Há processos aplicados ainda não exportados."""
+        return bool(self.steps)
+
+    def title(self) -> str:
+        """Texto da aba (nome do arquivo, com ``●`` se tiver processos aplicados)."""
+        return ("● " if self.modified else "") + self.path.name
+
+    def _atualizar_esquerda(self) -> None:
+        n = len(self.steps)
+        self._hdr_esq.setText("ORIGINAL" if not n else f"ATUAL · {n} PROCESSO{'S' if n > 1 else ''} APLICADO{'S' if n > 1 else ''}")
+        self.left.set_image(self.current)
+
+    # --- prévia --------------------------------------------------------------------------------
+    def set_busy(self, nome: str) -> None:
+        """Indica que a prévia de ``nome`` está sendo calculada."""
+        self._hdr_dir.setText("PRÉVIA · PROCESSANDO…")
+
+    def set_result(self, op_id: str, nome: str, params: dict, result: Result) -> None:
+        """Mostra o resultado de um processo na prévia.
+
+        Args:
+            op_id: ``id`` da operação.
+            nome: Nome da operação (cabeçalho do painel).
+            params: Parâmetros usados.
+            result: Saída da operação.
+        """
+        anterior = self._abas_res.tabText(self._abas_res.currentIndex()) if self._abas_res.count() else None
+        self.result, self.result_op_id, self.result_params = result, op_id, dict(params)
+        self._hdr_dir.setText("PRÉVIA")
+        self._hdr_dir.setToolTip(nome)
+        self._abas_res.blockSignals(True)
+        while self._abas_res.count():
+            self._abas_res.removeTab(0)
+        for titulo, _ in result.images:
+            self._abas_res.addTab(titulo)
+        for titulo, _ in result.plots:
+            self._abas_res.addTab(titulo)
+        self._abas_res.blockSignals(False)
+        alvo = 0
+        for i in range(self._abas_res.count()):  # mantém a mesma saída ao mexer nos parâmetros
+            if self._abas_res.tabText(i) == anterior:
+                alvo = i
+        self._abas_res.setVisible(self._abas_res.count() > 1)
+        self._abas_res.setCurrentIndex(alvo)
+        self._mostrar_resultado(alvo)
+
+    def clear_result(self, mensagem: str | None = None) -> None:
+        """Remove a prévia (por exemplo, ao trocar de processo ou depois de um erro)."""
+        self.result, self.result_op_id, self.result_params = None, None, None
+        self._hdr_dir.setText("PRÉVIA")
+        self._abas_res.hide()
+        self._vazio.setText(mensagem or "Escolha um processo na barra à esquerda para ver a prévia aqui.")
+        self.right.set_image(None)
+        self._pilha.setCurrentWidget(self._vazio)
+
+    def _mostrar_resultado(self, i: int) -> None:
+        if self.result is None or i < 0:
+            return
+        n_img = len(self.result.images)
+        if i < n_img:
+            self.right.set_image(self.result.images[i][1])
+            self._pilha.setCurrentWidget(self.right)
+            self.left.sync_partner()  # alinha zoom e posição da prévia com a esquerda
+        else:
+            if self._plot is None:
+                from pdi.gui.plot_view import PlotView
+
+                self._plot = PlotView()
+                self._pilha.addWidget(self._plot)
+            titulo, plot = self.result.plots[i - n_img]
+            self._plot.show_plot(titulo, plot)
+            self._pilha.setCurrentWidget(self._plot)
+        self.previewSelectionChanged.emit()
+
+    def preview_image(self) -> tuple[str, np.ndarray] | None:
+        """Saída exibida na prévia (título, imagem); com um gráfico aberto, a primeira imagem do resultado.
+
+        Returns:
+            ``None`` se não há prévia ou o resultado não tem imagens.
+        """
+        if self.result is None or not self.result.images:
+            return None
+        i = self._abas_res.currentIndex()
+        return self.result.images[i if 0 <= i < len(self.result.images) else 0]
+
+    # --- histórico -----------------------------------------------------------------------------
+    def apply(self, label: str) -> bool:
+        """Torna a saída exibida na prévia a nova imagem de trabalho.
+
+        Args:
+            label: Descrição do passo (processo e parâmetros).
+
+        Returns:
+            ``False`` se não havia imagem na prévia.
+        """
+        saida = self.preview_image()
+        if saida is None:
+            return False
+        titulo, img = saida
+        if self.result is not None and len(self.result.images) > 1:
+            label = f"{label} → {titulo}"
+        self.steps.append(Step(label, img))
+        self.clear_result()
+        self._atualizar_esquerda()
+        return True
+
+    def undo(self) -> bool:
+        """Desfaz o último processo aplicado; ``False`` se não havia nenhum."""
+        if not self.steps:
+            return False
+        self.steps.pop()
+        self.clear_result()
+        self._atualizar_esquerda()
+        return True
+
+    def reset(self) -> None:
+        """Descarta todos os processos aplicados."""
+        self.steps.clear()
+        self.clear_result()
+        self._atualizar_esquerda()
+
+    def zoom(self) -> float:
+        """Zoom do painel da esquerda."""
+        return self.left.zoom()
