@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import Qt
 
 import pdi.ops.noise  # noqa: F401  (registra os ruídos)
 import pdi.ops.spatial  # noqa: F401
@@ -10,10 +10,6 @@ from pdi.core import registry
 from pdi.core.types import Operation, Result
 from pdi.gui.worker import OperationWorker, run_operation
 
-
-@pytest.fixture(scope="module")
-def app():
-    return QCoreApplication.instance() or QCoreApplication([])
 
 
 def _img():

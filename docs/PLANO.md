@@ -4,17 +4,17 @@ Plano de trabalho da equipe (arquitetura detalhada, operações, divisão de tar
 
 ## Cobertura da especificação
 
-Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem da interface (#4).
+Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem de trabalho ainda aberto (acabamento da interface, #4).
 
 ### Requisitos gerais
 
 | Requisito | Situação |
 |---|---|
-| Interface intuitiva, carregar imagem | Parcial: `core/image_io.py` e `gui/worker.py` prontos; `gui/main_window.py` ainda vazio (A) |
+| Interface intuitiva, carregar imagem | Implementado: `gui/main_window.py` (abas por arquivo, botão abrir e arrastar e soltar) |
 | Imagens cinza 8 bits e RGB 24 bits em `.png` | Implementado em `image_io.py` (cinza 8 bits e RGB 24 bits; 16 bits, alfa e paleta convertidos com aviso); o contrato `supports` distingue `gray`/`rgb` |
-| Desabilitar operações não aplicáveis ao tipo da imagem | Backend pronto (`registry.available_for`); falta ligar na GUI (A) |
-| Ver original, resultado(s) e informações extras ao mesmo tempo | Prevista (A): `Result.images/plots/info`; `image_view.py` e `plot_view.py` ainda não existem |
-| Salvar resultado em novo `.png` | Backend pronto (`save_image`); falta o botão na janela (A) |
+| Desabilitar operações não aplicáveis ao tipo da imagem | Implementado: `gui/operation_list.py` desabilita pelo `supports` da imagem da aba ativa |
+| Ver original, resultado(s) e informações extras ao mesmo tempo | Implementado: imagem e prévia lado a lado com zoom sincronizado (`image_tab.py`, `image_view.py`), saídas e gráficos em abas (`plot_view.py`), `Result.info` na barra direita |
+| Salvar resultado em novo `.png` | Implementado: botão "Exportar PNG…" (Ctrl+S) |
 | Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows; falta testar em máquina limpa com a interface (#11) |
 | Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; o tempo de execução entra em `Result.info` pelo `worker.py`. As demais operações ainda não têm métrica |
 
