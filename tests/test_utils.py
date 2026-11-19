@@ -1,3 +1,5 @@
+"""Testes dos utilitários `to_uint8`, `per_channel` e `image_kind` (`core/utils.py`)."""
+
 import numpy as np
 import pytest
 

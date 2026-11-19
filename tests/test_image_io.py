@@ -1,3 +1,5 @@
+"""Testes de leitura e escrita de PNG (`core/image_io.py`)."""
+
 import struct
 import zlib
 

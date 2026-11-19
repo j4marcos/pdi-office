@@ -1,3 +1,5 @@
+"""Testes das transformações de intensidade: log, potência, limiarização, equalização e fatiamento (`ops/intensity.py`)."""
+
 import numpy as np
 import pytest
 
