@@ -1,3 +1,5 @@
+"""Testes dos filtros espaciais (`ops/spatial.py`)."""
+
 import numpy as np
 import pytest
 

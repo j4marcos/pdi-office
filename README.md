@@ -1,6 +1,6 @@
-# projeto-DPI
+# pdi-office
 
-[![CI](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml)
+[![CI](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml)
 
 Aplicativo desktop em Python para aplicar processos de processamento digital de imagens (cor, intensidade, frequência, filtros espaciais, ruído e restauração) a imagens `.png`, ajustando os parâmetros e comparando original e resultado. Projeto da disciplina Introdução ao Processamento Digital de Imagens (UFPB-CI-DSC).
 
@@ -10,7 +10,7 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e as 23 operações previstas, todas testadas:
+A janela ainda não existe (`gui/main_window.py` é só um esqueleto). Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e as 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
@@ -53,7 +53,7 @@ Se o comando falhar por outro motivo, confira a versão do Python (`python3 --ve
 ## Project Organization
 
 ```
-projeto-DPI/
+pdi-office/
 ├── .github/       # CI e release (GitHub Actions)
 │   ├── workflows/
 │   │   ├── ci.yml
@@ -74,12 +74,15 @@ projeto-DPI/
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
 ├── tests/         # test suite
+│   ├── test_bootstrap.py
 │   ├── test_color.py
 │   ├── test_frequecy.py
+│   ├── test_image_io.py
 │   ├── test_intesity.py
 │   ├── test_noise.py
 │   ├── test_spatial.py
-│   └── test_utils.py
+│   ├── test_utils.py
+│   └── test_worker.py
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── pyproject.toml
@@ -96,7 +99,7 @@ projeto-DPI/
 - `core/utils.py`: `to_uint8` e `per_channel` (aplica uma função canal a canal em RGB).
 - `core/image_io.py`: `load_image` (cinza ou RGB `uint8`, com avisos para 16 bits, alfa e paleta) e `save_image` (`.png`).
 - `gui/worker.py`: `OperationWorker` (QThread) roda uma operação, mede o tempo e emite `succeeded` ou `failed`.
-- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (só log e potência por enquanto) prontos.
+- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (log, potência, limiarização, equalização e fatiamento) prontos.
 
 ## Main Tools & Stack
 
