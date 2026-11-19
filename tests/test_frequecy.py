@@ -1,3 +1,5 @@
+"""Testes dos filtros Gauss e Butterworth no domínio da frequência (`ops/frequency.py`)."""
+
 import numpy as np
 import pytest
 

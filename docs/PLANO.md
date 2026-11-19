@@ -4,7 +4,7 @@ Plano de trabalho da equipe (arquitetura detalhada, operações, divisão de tar
 
 ## Cobertura da especificação
 
-Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem de trabalho ainda aberto (intensidade em #5).
+Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem de trabalho ainda aberto (acabamento da interface, #4).
 
 ### Requisitos gerais
 
@@ -24,7 +24,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 |---|---|---|
 | Decomposição RGB, HSV | Implementado | `ops/color.py`; só imagens RGB; H reescalado de 0–179 para 0–255 |
 | Log e potência | Implementado | `ops/intensity.py`; ganho `c` sem normalizar (senão não teria efeito); curva em `plots` |
-| Limiarização, equalização, fatiamento | Não iniciado (B) | a adicionar em `ops/intensity.py` (#5) |
+| Limiarização, equalização, fatiamento | Implementado (B) | `ops/intensity.py`; só cinza; os histogramas saem desenhados como imagens em `Result.images` (200×256), não em `plots` |
 | Gaussiano e Butterworth passa-baixa/alta | Implementado (B) | `ops/frequency.py` com padding por espelhamento; espectros e máscara em `Result.plots`; passa-alta normalizado. 1,2 s em RGB 1024×1024 |
 | Média gaussiana, mediana, mínimo, máximo | Implementado (C) | |
 | Máscara de aguçamento | Implementado (C) | |
@@ -36,8 +36,8 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 ### Pontos de atenção
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
-- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 3 (limiarização, equalização e fatiamento); o cronograma os prevê na Fase 1 (semanas 1 e 2).
-- **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Rodar de novo quando a intensidade entrar.
+- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje as 23 estão na `main`; falta só a interface.
+- **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Medido de novo com a intensidade completa: limiarização, equalização e fatiamento levam ≤ 0,01 s.
 
 ## Stack e armadilhas do OpenCV
 
@@ -174,7 +174,7 @@ A coluna Cinza/RGB corresponde ao campo `supports` e define o que a interface de
 
 ### Pessoa B: Transformações de intensidade e domínio da frequência
 - Limiarização, log, potência, fatiamento por intensidade.
-- Equalização de histograma com histogramas antes/depois em `Result.plots`.
+- Equalização de histograma com histogramas antes/depois em `Result.images` (desenhados como imagem).
 - Filtros gaussianos passa-baixa e passa-alta (D₀).
 - Filtros Butterworth passa-baixa e passa-alta (D₀, ordem n).
 - Base comum de frequência: padding, FFT, centralização, grade D(u,v), retorno ao espaço; exibir espectro e máscara do filtro como extra.

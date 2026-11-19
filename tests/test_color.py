@@ -1,3 +1,5 @@
+"""Testes das decomposições RGB e HSV (`ops/color.py`)."""
+
 import cv2
 import numpy as np
 
