@@ -1,3 +1,5 @@
+"""Testes do lançador: lista de pacotes apt do README igual à do `scripts/bootstrap.py`."""
+
 import importlib.util
 from pathlib import Path
 

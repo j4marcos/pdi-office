@@ -1,3 +1,5 @@
+"""Testes de `run_operation` e `OperationWorker` (`gui/worker.py`)."""
+
 import numpy as np
 import pytest
 from PySide6.QtCore import Qt

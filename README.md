@@ -1,6 +1,6 @@
-# projeto-DPI
+# pdi-office
 
-[![CI](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml)
+[![CI](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml)
 
 Aplicativo desktop em Python para aplicar processos de processamento digital de imagens (cor, intensidade, frequência, filtros espaciais, ruído e restauração) a imagens `.png`, ajustando os parâmetros e comparando original e resultado. Projeto da disciplina Introdução ao Processamento Digital de Imagens (UFPB-CI-DSC).
 
@@ -10,15 +10,15 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela (PySide6) está pronta e usa todas as operações registradas. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano, a interface e 20 das 23 operações previstas, todas testadas:
+A janela (PySide6) está pronta e usa todas as operações registradas. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano, a interface e as 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Limiarização, equalização, fatiamento |
+| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência, limiarização, equalização de histograma, fatiamento por intensidade | Nada em `ops/`: as 23 operações estão prontas |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
-Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: acabamento da interface (#4, #3) e documentação (#12).
 
 ## Quick Start
 
@@ -53,7 +53,7 @@ Se o comando falhar por outro motivo, confira a versão do Python (`python3 --ve
 ## Project Organization
 
 ```
-projeto-DPI/
+pdi-office/
 ├── .github/       # CI e release (GitHub Actions)
 │   ├── workflows/
 │   │   ├── ci.yml
@@ -74,12 +74,15 @@ projeto-DPI/
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
 ├── tests/         # test suite
+│   ├── test_bootstrap.py
 │   ├── test_color.py
 │   ├── test_frequecy.py
+│   ├── test_image_io.py
 │   ├── test_intesity.py
 │   ├── test_noise.py
 │   ├── test_spatial.py
-│   └── test_utils.py
+│   ├── test_utils.py
+│   └── test_worker.py
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── pyproject.toml
@@ -98,7 +101,7 @@ projeto-DPI/
 - `gui/worker.py`: `OperationWorker` (QThread) roda uma operação, mede o tempo e emite `succeeded` ou `failed`.
 - `gui/main_window.py`: janela (barras de topo e status, abas, prévia em segundo plano, aplicar, desfazer, exportar, arrastar e soltar). As partes ficam em `operation_list.py` (barra esquerda), `param_panel.py` (barra direita, controles gerados dos `Param`), `image_tab.py` (aba: atual × prévia), `image_view.py` (zoom e arrasto sincronizados), `plot_view.py` (gráficos de `Result.plots`), `welcome.py` (aba nova) e `theme.py`.
 - `gui/app.py`: importa todos os módulos de `ops/` (cada operação nova aparece na lista sem mexer na interface), aplica o tema e abre a janela.
-- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (só log e potência por enquanto) prontos.
+- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (log, potência, limiarização, equalização e fatiamento) prontos.
 
 ## Main Tools & Stack
 
