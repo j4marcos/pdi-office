@@ -95,7 +95,7 @@ def test_registradas_em_cinza_e_rgb_com_os_parametros_do_enunciado():
     assert [p.name for p in registry.get("log").params] == ["c"]
     assert [p.name for p in registry.get("power").params] == ["c", "gamma"]
 
-pytest.fixture
+@pytest.fixture
 def gray():
     return np.random.default_rng(0).integers(0, 256, (48, 64), dtype=np.uint8)
 
