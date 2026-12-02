@@ -1,6 +1,6 @@
-# projeto-DPI
+# pdi-office
 
-[![CI](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/projeto-DPI/actions/workflows/ci.yml)
+[![CI](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml/badge.svg)](https://github.com/j4marcos/pdi-office/actions/workflows/ci.yml)
 
 Aplicativo desktop em Python para aplicar processos de processamento digital de imagens (cor, intensidade, frequência, filtros espaciais, ruído e restauração) a imagens `.png`, ajustando os parâmetros e comparando original e resultado. Projeto da disciplina Introdução ao Processamento Digital de Imagens (UFPB-CI-DSC).
 
@@ -10,17 +10,23 @@ O usuário carrega um `.png` (cinza 8 bits ou RGB 24 bits), escolhe um processo,
 
 ### Status
 
-A janela ainda não existe. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano e 20 das 23 operações previstas, todas testadas:
+A janela (PySide6) está pronta e usa todas as operações registradas. Hoje o repositório tem o contrato das operações, a leitura e escrita de PNG, o worker em segundo plano, a interface e as 23 operações previstas, todas testadas:
 
 | Pronto (`ops/`) | Pendente |
 |---|---|
-| Média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência | Interface (PySide6: janela, painel de parâmetros, visualização), limiarização, equalização, fatiamento |
+| Interface (`gui/`), média gaussiana, mediana, mínimo, máximo, aguçamento, Laplaciano, Sobel, mediana adaptativa, ruídos gaussiano, sal, pimenta e sal e pimenta, filtros Gauss e Butterworth passa-baixa e passa-alta, decomposição RGB e HSV, transformações logarítmica e de potência, limiarização, equalização de histograma, fatiamento por intensidade | Nada: as 23 operações e a janela estão prontas |
 
 O que falta, por pessoa e fase, está em [docs/PLANO.md](docs/PLANO.md), junto com a conferência item a item contra a especificação.
 
-Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: interface e E/S de PNG (#4, #3), operações de intensidade (#5), documentação (#12) e teste em máquina limpa (#11).
+Acompanhamento no GitHub: a issue #14 lista tudo o que o enunciado exige e onde cada item está sendo tratado. Em aberto: documentação (#12) e o ensaio da avaliação.
 
 ## Quick Start
+
+### Executável (sem instalar Python)
+
+A cada release, a página de [Releases](https://github.com/j4marcos/pdi-office/releases) traz `pdi-office-linux` e `pdi-office-windows.exe`: baixe e abra. No Linux, dê permissão (`chmod +x pdi-office-linux`) e tenha as bibliotecas do Qt da seção abaixo. O arquivo é grande (~190 MB, inclui Qt, OpenCV e NumPy) e a primeira abertura leva alguns segundos. Para gerar o seu: `pip install -r requirements.txt pyinstaller && python scripts/build_exe.py` (resultado em `dist/`).
+
+### Pelo código-fonte
 
 Pré-requisito: Python 3.11 ou superior.
 
@@ -31,10 +37,10 @@ Pré-requisito: Python 3.11 ou superior.
 
 O script (`scripts/bootstrap.py`) cria o ambiente virtual `.venv`, instala as dependências e executa `python -m pdi`. Nas execuções seguintes ele só reinstala se `pyproject.toml` ou `requirements.txt` mudaram, então abre em menos de um segundo. Para só preparar o ambiente, sem abrir o app: `./run.sh --setup-only`.
 
-Enquanto a interface não existe, o programa só imprime as versões do NumPy e do OpenCV para confirmar que a instalação funcionou:
+Arquivos passados na linha de comando abrem direto em abas: `./run.sh imagem.png outra.png`. Para conferir a instalação sem abrir a janela (é o que o CI faz), `./run.sh --smoke-test` monta a interface sem tela, roda a mediana na imagem de exemplo e imprime:
 
 ```
-PDI OK: numpy 2.5.5 | opencv 5.1.0
+PDI OK: numpy 2.5.5 | opencv 5.1.0 | 23 processos
 ```
 
 ### Linux (Debian/Ubuntu)
@@ -53,7 +59,7 @@ Se o comando falhar por outro motivo, confira a versão do Python (`python3 --ve
 ## Project Organization
 
 ```
-projeto-DPI/
+pdi-office/
 ├── .github/       # CI e release (GitHub Actions)
 │   ├── workflows/
 │   │   ├── ci.yml
@@ -64,22 +70,25 @@ projeto-DPI/
 │   └── projeto.pdf
 ├── samples/       # imagens PNG para teste
 │   └── TESTE_FORMAS.png
-├── scripts/       # bootstrap.py (lançador) e benchmark.py
+├── scripts/       # bootstrap.py (lançador), build_exe.py (executável) e benchmark.py
 │   ├── benchmark.py
 │   └── bootstrap.py
 ├── src/           # source code
 │   └── pdi/
 │       ├── core/  # contrato compartilhado (Operation, registro, utilitários)
-│       ├── gui/   # interface PySide6 (a implementar)
+│       ├── gui/   # interface PySide6
 │       ├── ops/   # operações de processamento, uma por módulo
 │       └── __main__.py
 ├── tests/         # test suite
+│   ├── test_bootstrap.py
 │   ├── test_color.py
 │   ├── test_frequecy.py
+│   ├── test_image_io.py
 │   ├── test_intesity.py
 │   ├── test_noise.py
 │   ├── test_spatial.py
-│   └── test_utils.py
+│   ├── test_utils.py
+│   └── test_worker.py
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── pyproject.toml
@@ -96,7 +105,9 @@ projeto-DPI/
 - `core/utils.py`: `to_uint8` e `per_channel` (aplica uma função canal a canal em RGB).
 - `core/image_io.py`: `load_image` (cinza ou RGB `uint8`, com avisos para 16 bits, alfa e paleta) e `save_image` (`.png`).
 - `gui/worker.py`: `OperationWorker` (QThread) roda uma operação, mede o tempo e emite `succeeded` ou `failed`.
-- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (só log e potência por enquanto) prontos.
+- `gui/main_window.py`: janela (marca e menu, barra de status, abas, prévia em segundo plano, aplicar, desfazer, exportar, arrastar e soltar). As partes ficam em `operation_list.py` (barra esquerda), `param_panel.py` (barra direita, controles gerados dos `Param`), `image_tab.py` (aba: atual × prévia), `image_view.py` (zoom e arrasto sincronizados), `plot_view.py` (gráficos de `Result.plots`), `welcome.py` (aba nova), `theme.py` (tema escuro) e `icons.py` (ícones SVG embutidos).
+- `gui/app.py`: importa todos os módulos de `ops/` (cada operação nova aparece na lista sem mexer na interface), aplica o tema e abre a janela.
+- `ops/`: `spatial.py`, `noise.py`, `restoration.py`, `frequency.py`, `color.py` e `intensity.py` (log, potência, limiarização, equalização e fatiamento) prontos.
 
 ## Main Tools & Stack
 
@@ -105,17 +116,28 @@ As versões mínimas ficam só em [pyproject.toml](pyproject.toml); `requirement
 | Biblioteca | Versão mín. | Uso |
 |---|---|---|
 | Python | 3.11 | Linguagem (CI testa 3.11, 3.12 e 3.13) |
-| PySide6 | 6.6 | Interface gráfica (ainda não usada no código) |
+| PySide6 | 6.6 | Interface gráfica (no Python 3.11 a 6.12.0 fica de fora: aborta ao disparar um `QTimer`) |
 | opencv-python | 4.9 | Filtros espaciais, Sobel, Laplaciano, HSV, leitura e escrita de PNG |
 | NumPy | 1.26 | Mediana adaptativa, ruídos, operações pontuais e de frequência |
-| Matplotlib | 3.8 | Histogramas e espectros na interface (ainda não usada no código) |
+| Matplotlib | 3.8 | Histogramas, curvas e espectros na prévia |
 | pytest | 8 | Testes (extra `dev`) |
 
 ### CI
 
-O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, e o lançador (`scripts/bootstrap.py`) em Linux e Windows. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel) e cria o release. O Dependabot propõe atualização mensal de dependências e actions.
+O GitHub Actions roda a cada push na `main` e em cada pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `pytest` em Python 3.11, 3.12 e 3.13 no Linux e em 3.12 no Windows, o lançador (`scripts/bootstrap.py --smoke-test`, janela sem tela) e o build do executável (`scripts/build_exe.py`, também com `--smoke-test`) em Linux e Windows. No Linux o job instala antes as bibliotecas do Qt (libEGL e outras) da lista acima. Ao publicar uma tag `vX.Y.Z`, [release.yml](.github/workflows/release.yml) roda os testes, gera o pacote (sdist e wheel), constrói os executáveis de Linux e Windows e anexa tudo ao release. O Dependabot propõe atualização mensal de dependências e actions.
 
 ## Usage
+
+### Interface
+
+Layout no estilo do VS Code:
+
+- **Barra esquerda**: no topo, logo, nome do app, projeto e o menu ☰ (Arquivo, Editar, Exibir). Abaixo, os processos agrupados por categoria, com busca e contador; clicar no grupo recolhe ou expande (a seta e a quantidade mostram quando está recolhido). Os que não valem para o tipo da imagem aberta (cinza ou RGB) ficam desabilitados.
+- **Centro**: uma aba por arquivo. À esquerda a imagem de trabalho (a original, ou o resultado dos processos já aplicados); à direita a prévia do processo selecionado. Quando o processo gera mais de uma saída (canais R, G, B; espectro e máscara; curva) elas aparecem numa faixa de abas logo abaixo das abas de arquivo. Roda do mouse aproxima, arrastar move, duplo clique ajusta; os dois lados andam juntos. A aba nova (`+` ou Ctrl+T) tem o botão "Abrir arquivos…", e arquivos `.png` arrastados para qualquer ponto da janela abrem em abas.
+- **Barra direita**: parâmetros gerados a partir dos `Param` (slider + campo; o slider pula para o ponto clicado; escolhas viram botões segmentados e booleanos, interruptores), prévia automática (ou manual), **Aplicar** (a prévia vira a imagem de trabalho, permitindo encadear processos), **Exportar PNG**, **Desfazer**, **Original**, métricas de `Result.info` e histórico da aba.
+- **Barra de status**: tipo (cinza 8 bits / RGB 24 bits), dimensões, arquivo e tamanho, avisos da leitura, valor do pixel sob o cursor, tempo da última execução e zoom.
+
+Atalhos: Ctrl+O abrir, Ctrl+T nova aba, Ctrl+S exportar, Ctrl+Enter aplicar, Ctrl+Z desfazer, Ctrl+W fechar aba, Ctrl+B / Ctrl+Alt+B mostrar ou esconder as barras laterais, Ctrl+0 ajustar, Ctrl+1 100%.
 
 ### Tests
 
@@ -128,7 +150,7 @@ Depois do `./run.sh` (ou `./run.sh --setup-only`) o `.venv` já existe com o pro
 
 ### Aplicar uma operação por código
 
-Enquanto não há interface, as operações podem ser chamadas direto. A entrada é um `ndarray` `uint8` e a saída é um `Result`:
+Sem a interface, as operações podem ser chamadas direto. A entrada é um `ndarray` `uint8` e a saída é um `Result`:
 
 ```python
 import cv2, numpy as np

@@ -36,5 +36,12 @@ def all_ops() -> list[Operation]:
     return list(_OPS.values())
 
 def available_for(kind: str) -> list[Operation]:
-    """kind = 'gray' ou 'rgb'"""
+    """Devolve as operações que aceitam o tipo de imagem dado.
+
+    Args:
+        kind: Tipo da imagem: ``"gray"`` ou ``"rgb"``.
+
+    Returns:
+        Operações cujo ``supports`` contém ``kind``, na ordem de registro.
+    """
     return [op for op in _OPS.values() if kind in op.supports]

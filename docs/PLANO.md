@@ -4,18 +4,18 @@ Plano de trabalho da equipe (arquitetura detalhada, operações, divisão de tar
 
 ## Cobertura da especificação
 
-Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; as demais linhas dependem de trabalho ainda aberto (interface em #4 e intensidade em #5).
+Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o plano. "Implementado" significa registrado em `ops/` e coberto por `pytest`; todas as linhas estão implementadas; resta o ensaio da avaliação.
 
 ### Requisitos gerais
 
 | Requisito | Situação |
 |---|---|
-| Interface intuitiva, carregar imagem | Parcial: `core/image_io.py` e `gui/worker.py` prontos; `gui/main_window.py` ainda vazio (A) |
+| Interface intuitiva, carregar imagem | Implementado: `gui/main_window.py` (abas por arquivo, botão abrir e arrastar e soltar) |
 | Imagens cinza 8 bits e RGB 24 bits em `.png` | Implementado em `image_io.py` (cinza 8 bits e RGB 24 bits; 16 bits, alfa e paleta convertidos com aviso); o contrato `supports` distingue `gray`/`rgb` |
-| Desabilitar operações não aplicáveis ao tipo da imagem | Backend pronto (`registry.available_for`); falta ligar na GUI (A) |
-| Ver original, resultado(s) e informações extras ao mesmo tempo | Prevista (A): `Result.images/plots/info`; `image_view.py` e `plot_view.py` ainda não existem |
-| Salvar resultado em novo `.png` | Backend pronto (`save_image`); falta o botão na janela (A) |
-| Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows; falta testar em máquina limpa com a interface (#11) |
+| Desabilitar operações não aplicáveis ao tipo da imagem | Implementado: `gui/operation_list.py` desabilita pelo `supports` da imagem da aba ativa |
+| Ver original, resultado(s) e informações extras ao mesmo tempo | Implementado: imagem e prévia lado a lado com zoom sincronizado (`image_tab.py`, `image_view.py`), saídas e gráficos em abas (`plot_view.py`), `Result.info` na barra direita |
+| Salvar resultado em novo `.png` | Implementado: botão "Exportar PNG…" (Ctrl+S) |
+| Fácil execução / ambiente | `run.sh`/`run.bat` (via `scripts/bootstrap.py`) prontos e testados no CI em Linux e Windows (`--smoke-test` monta a janela sem tela); testados também em Ubuntu e Debian limpos (Docker, README) e em Windows real (#11) |
 | Métricas relevantes (objetivo do projeto) | Parcial: ruídos e mediana adaptativa preenchem `Result.info` com a % de pixels alterados; o tempo de execução entra em `Result.info` pelo `worker.py`. As demais operações ainda não têm métrica |
 
 ### Requisitos específicos
@@ -24,7 +24,7 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 |---|---|---|
 | Decomposição RGB, HSV | Implementado | `ops/color.py`; só imagens RGB; H reescalado de 0–179 para 0–255 |
 | Log e potência | Implementado | `ops/intensity.py`; ganho `c` sem normalizar (senão não teria efeito); curva em `plots` |
-| Limiarização, equalização, fatiamento | Não iniciado (B) | a adicionar em `ops/intensity.py` (#5) |
+| Limiarização, equalização, fatiamento | Implementado (B) | `ops/intensity.py`; só cinza; os histogramas saem desenhados como imagens em `Result.images` (200×256), não em `plots` |
 | Gaussiano e Butterworth passa-baixa/alta | Implementado (B) | `ops/frequency.py` com padding por espelhamento; espectros e máscara em `Result.plots`; passa-alta normalizado. 1,2 s em RGB 1024×1024 |
 | Média gaussiana, mediana, mínimo, máximo | Implementado (C) | |
 | Máscara de aguçamento | Implementado (C) | |
@@ -36,12 +36,12 @@ Conferência do `projeto.pdf` (UFPB-CI-DSC, 20/02/2026) contra o código e o pla
 ### Pontos de atenção
 
 - **Janela ajustável em todos os filtros espaciais** (nota em vermelho no PDF): todos aceitam 3 a 31 (ímpar), inclusive Laplaciano e Sobel.
-- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje faltam 3 (limiarização, equalização e fatiamento); o cronograma os prevê na Fase 1 (semanas 1 e 2).
-- **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Rodar de novo quando a intensidade entrar.
+- **Avaliação com 4 processos sorteados**: qualquer um dos 23 pode cair, então nenhum processo pode ficar de fora da `main` até a Fase 3. Hoje as 23 estão na `main`, com a interface.
+- **Tempo de execução** faz parte da nota de experiência de uso. `scripts/benchmark.py` mede cada operação em 1024×1024 (meta ≤ 2 s): com os parâmetros padrão o pior caso é a frequência em RGB (~1,25 s) e, com janela e `S_max` em 31, a mediana adaptativa em RGB (~0,5 s). Medido de novo com a intensidade completa: limiarização, equalização e fatiamento levam ≤ 0,01 s.
 
 ## Stack e armadilhas do OpenCV
 
-Versões mínimas em `pyproject.toml` (fonte única); tabela no README. PyInstaller (executável para a apresentação) segue opcional e fora das dependências: ver issue #11.
+Versões mínimas em `pyproject.toml` (fonte única); tabela no README. O executável (PyInstaller, `scripts/build_exe.py`) é gerado no CI e anexado a cada release; o PyInstaller fica fora das dependências do projeto (instalado só no build).
 
 **Regra de uso:** OpenCV onde já existe a operação pronta (filtros espaciais, Sobel, Laplaciano, HSV, equalização). NumPy onde não existe (filtros Gauss/Butterworth na frequência, mediana adaptativa, ruídos, transformações log e potência).
 
@@ -174,7 +174,7 @@ A coluna Cinza/RGB corresponde ao campo `supports` e define o que a interface de
 
 ### Pessoa B: Transformações de intensidade e domínio da frequência
 - Limiarização, log, potência, fatiamento por intensidade.
-- Equalização de histograma com histogramas antes/depois em `Result.plots`.
+- Equalização de histograma com histogramas antes/depois em `Result.images` (desenhados como imagem).
 - Filtros gaussianos passa-baixa e passa-alta (D₀).
 - Filtros Butterworth passa-baixa e passa-alta (D₀, ordem n).
 - Base comum de frequência: padding, FFT, centralização, grade D(u,v), retorno ao espaço; exibir espectro e máscara do filtro como extra.

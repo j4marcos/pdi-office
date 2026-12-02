@@ -1,3 +1,5 @@
+"""Testes dos ruídos (`ops/noise.py`) e da mediana adaptativa (`ops/restoration.py`)."""
+
 import numpy as np
 import pytest
 
